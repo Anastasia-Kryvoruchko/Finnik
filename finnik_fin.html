@@ -1,0 +1,1891 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#0d1b2a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Фіннік — фінансовий помічник</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<style>
+:root{
+  --bg:#0d1b2a;--bg2:#112236;--card:rgba(255,255,255,0.055);--border:rgba(255,255,255,0.09);
+  --gold:#f6c90e;--gold2:#f09820;--green:#4de89a;--red:#e05c5c;--orange:#f08060;
+  --text:#e8f0f8;--muted:#5a7fa0;--soft:#8ba8c2;--sidebar:240px;
+  --accent1:#6c63ff;--accent2:#43c6ac;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html{scroll-behavior:smooth;}
+body{font-family:'Nunito','Segoe UI',sans-serif;background:var(--bg);min-height:100vh;color:var(--text);overflow-x:hidden;}
+::-webkit-scrollbar{width:4px;}::-webkit-scrollbar-track{background:transparent;}::-webkit-scrollbar-thumb{background:#2a4a6a;border-radius:4px;}
+input,select,textarea{background:rgba(255,255,255,0.07);border:1px solid var(--border);border-radius:12px;color:var(--text);font-family:inherit;font-size:15px;padding:10px 14px;outline:none;width:100%;-webkit-appearance:none;transition:border-color .2s,box-shadow .2s;}
+input:focus,select:focus{border-color:rgba(246,201,14,0.5);box-shadow:0 0 0 3px rgba(246,201,14,0.1);}
+select option{background:#1a2e42;}
+label{font-size:13px;color:var(--soft);font-weight:700;margin-bottom:5px;display:block;}
+button{font-family:inherit;cursor:pointer;border:none;border-radius:14px;transition:all .18s;font-weight:700;}
+button:active{transform:scale(0.94);}
+.btn-primary{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#111;}
+.btn-ghost{background:rgba(255,255,255,0.07);color:var(--text);border:1px solid var(--border)!important;}
+.btn-danger{background:linear-gradient(135deg,#e05c5c,#c03030);color:#fff;}
+.btn-green{background:linear-gradient(135deg,#1a8a5a,#0f6040);color:#fff;}
+.card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:18px;animation:slide-in .35s ease;}
+.hidden{display:none!important;}
+.form-visible{display:flex!important;}
+
+/* ANIMATIONS */
+@keyframes slide-in{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes fade-in{from{opacity:0}to{opacity:1}}
+@keyframes bounce-up{0%,100%{transform:translateY(0)}40%{transform:translateY(-18px)}}
+@keyframes bounce-down{0%,100%{transform:translateY(0)}40%{transform:translateY(10px)}}
+@keyframes glow-pulse{0%,100%{box-shadow:0 0 20px rgba(246,201,14,.2)}50%{box-shadow:0 0 48px rgba(246,201,14,.5)}}
+@keyframes scale-in{from{transform:scale(.92);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+@keyframes particle-fly{0%{opacity:1;transform:translate(0,0) scale(1) rotate(0deg)}100%{opacity:0;transform:translate(var(--vx),var(--vy)) scale(.3) rotate(360deg)}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+@keyframes shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
+@keyframes progress-fill{from{width:0}to{width:var(--target-width)}}
+@keyframes draw-circle{from{stroke-dashoffset:var(--dash-total)}to{stroke-dashoffset:var(--dash-remaining)}}
+@keyframes welcome-in{0%{opacity:0;transform:translateY(30px)}100%{opacity:1;transform:translateY(0)}}
+@keyframes pulse-ring{0%{transform:scale(1);opacity:.4}100%{transform:scale(1.6);opacity:0}}
+
+/* WELCOME SCREEN */
+#welcome-screen{
+  display:flex;align-items:center;justify-content:center;flex-direction:column;
+  min-height:100vh;padding:40px 24px;
+  background:radial-gradient(ellipse at 30% 20%, rgba(108,99,255,0.15) 0%, transparent 60%),
+             radial-gradient(ellipse at 70% 80%, rgba(67,198,172,0.12) 0%, transparent 60%),
+             linear-gradient(160deg,#0d1b2a 0%,#112236 100%);
+  text-align:center;position:relative;overflow:hidden;
+}
+#welcome-screen::before{
+  content:'';position:absolute;inset:0;
+  background:url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.015'%3E%3Ccircle cx='30' cy='30' r='1'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+}
+.welcome-orb{
+  width:120px;height:120px;border-radius:50%;
+  background:linear-gradient(135deg,rgba(246,201,14,0.2),rgba(108,99,255,0.3));
+  display:flex;align-items:center;justify-content:center;
+  font-size:52px;margin-bottom:28px;animation:float 4s ease-in-out infinite;
+  box-shadow:0 20px 60px rgba(108,99,255,0.25);
+  position:relative;border:1px solid rgba(255,255,255,0.1);
+}
+.welcome-orb::after{
+  content:'';position:absolute;inset:-12px;border-radius:50%;
+  border:2px solid rgba(246,201,14,0.2);animation:pulse-ring 2.5s ease-out infinite;
+}
+.welcome-title{
+  font-size:clamp(26px,6vw,38px);font-weight:900;
+  background:linear-gradient(135deg,#fff 20%,var(--gold) 60%,var(--accent2) 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  line-height:1.2;margin-bottom:12px;
+  animation:welcome-in .8s ease both;
+}
+.welcome-sub{
+  font-size:16px;color:var(--soft);margin-bottom:40px;
+  animation:welcome-in .8s ease .15s both;
+}
+.welcome-start-btn{
+  padding:18px 52px;font-size:18px;font-weight:900;
+  background:linear-gradient(135deg,var(--gold),var(--gold2));
+  color:#111;border-radius:99px;border:none;
+  box-shadow:0 8px 30px rgba(246,201,14,0.35);
+  animation:welcome-in .8s ease .3s both;
+  transition:transform .2s,box-shadow .2s;
+}
+.welcome-start-btn:hover{transform:translateY(-3px);box-shadow:0 14px 40px rgba(246,201,14,0.5);}
+.welcome-start-btn:active{transform:scale(0.96);}
+.welcome-footer{margin-top:32px;animation:welcome-in .8s ease .45s both;}
+.welcome-footer a{color:var(--muted);text-decoration:none;font-size:13px;font-weight:700;transition:color .2s;}
+.welcome-footer a:hover{color:var(--soft);}
+.welcome-dots{display:flex;gap:8px;justify-content:center;margin-top:28px;animation:welcome-in .8s ease .35s both;}
+.welcome-dot{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,0.1);}
+.welcome-dot.active{background:var(--gold);width:24px;border-radius:4px;}
+
+/* AUTH SCREEN */
+#auth-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px;}
+.auth-box{width:100%;max-width:420px;background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:28px;padding:36px 32px;animation:scale-in .4s ease;}
+.auth-logo{font-size:48px;text-align:center;margin-bottom:8px;}
+.auth-title{font-size:24px;font-weight:900;text-align:center;margin-bottom:4px;}
+.auth-sub{font-size:14px;color:var(--muted);text-align:center;margin-bottom:28px;}
+.auth-tabs{display:flex;gap:6px;background:rgba(0,0,0,0.2);border-radius:14px;padding:4px;margin-bottom:24px;}
+.auth-tab{flex:1;padding:9px 0;font-size:14px;background:none;color:var(--muted);border-radius:10px;}
+.auth-tab.active{background:rgba(246,201,14,0.18);color:var(--gold);}
+.auth-field{margin-bottom:14px;}
+.auth-btn{width:100%;padding:14px;font-size:16px;margin-top:8px;}
+.auth-err{background:rgba(224,92,92,0.15);border:1px solid rgba(224,92,92,0.3);border-radius:10px;padding:10px 14px;font-size:13px;color:#f08080;margin-top:10px;}
+.auth-ok{background:rgba(77,232,154,0.15);border:1px solid rgba(77,232,154,0.3);border-radius:10px;padding:10px 14px;font-size:13px;color:var(--green);margin-top:10px;}
+
+/* MAIN APP LAYOUT */
+#main-app{display:flex;min-height:100vh;}
+#sidebar{width:var(--sidebar);min-height:100vh;background:rgba(10,18,28,0.98);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:24px 16px 20px;position:fixed;left:0;top:0;bottom:0;z-index:200;}
+.sidebar-logo{font-size:22px;font-weight:900;margin-bottom:4px;display:flex;align-items:center;gap:8px;}
+.sidebar-logo-emoji{font-size:28px;}
+.sidebar-sub{font-size:11px;color:var(--muted);margin-bottom:24px;}
+.sidebar-nav{display:flex;flex-direction:column;gap:3px;flex:1;}
+.sidebar-btn{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:14px;background:none;color:var(--muted);font-size:14px;font-weight:700;text-align:left;border:none;width:100%;}
+.sidebar-btn:hover{background:rgba(255,255,255,0.05);color:var(--text);}
+.sidebar-btn.active{background:rgba(246,201,14,0.13);color:var(--gold);}
+.sidebar-btn span:first-child{font-size:18px;min-width:22px;}
+.sidebar-footer{font-size:11px;text-align:center;padding-top:12px;border-top:1px solid rgba(255,255,255,0.06);}
+.sidebar-footer a{color:var(--muted);text-decoration:none;font-weight:700;transition:color .2s;}
+.sidebar-footer a:hover{color:var(--soft);}
+.user-chip{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,0.05);border-radius:14px;padding:10px 12px;margin-bottom:20px;}
+.user-avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--gold),var(--gold2));display:flex;align-items:center;justify-content:center;font-weight:900;font-size:15px;color:#111;flex-shrink:0;}
+.user-email{font-size:12px;color:var(--soft);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.logout-btn{background:none;border:none;color:var(--muted);font-size:11px;cursor:pointer;padding:2px 0;text-align:left;}
+.logout-btn:hover{color:var(--red);}
+
+#content{margin-left:var(--sidebar);flex:1;display:flex;flex-direction:column;}
+#topbar{padding:18px 28px 12px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,0.05);background:rgba(10,18,28,0.7);backdrop-filter:blur(10px);position:sticky;top:0;z-index:100;}
+.page-content{padding:24px 28px 40px;max-width:960px;}
+#balance-display{font-size:26px;font-weight:900;color:var(--green);}
+
+/* MOBILE */
+#mobile-nav{position:fixed;bottom:0;left:0;right:0;background:rgba(10,18,28,0.97);backdrop-filter:blur(16px);border-top:1px solid rgba(255,255,255,0.08);display:none;justify-content:space-around;padding:6px 4px 10px;z-index:200;}
+.mobile-nav-btn{background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 8px;border-radius:12px;}
+.mobile-nav-btn span:first-child{font-size:20px;}
+.mobile-nav-btn span:last-child{font-size:9px;color:var(--muted);font-weight:700;}
+.mobile-nav-btn.active{background:#1e3a52;}
+.mobile-nav-btn.active span:last-child{color:var(--gold);}
+#mobile-header{display:none;padding:14px 16px 8px;background:rgba(10,18,28,0.95);border-bottom:1px solid rgba(255,255,255,0.06);}
+
+@media(max-width:700px){
+  #sidebar{display:none;}
+  #content{margin-left:0;}
+  #topbar{display:none;}
+  #mobile-nav{display:flex;}
+  #mobile-header{display:block;}
+  .page-content{padding:12px 14px 90px;}
+}
+
+/* GRID */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.three-col{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;}
+@media(max-width:600px){.two-col{grid-template-columns:1fr;}.three-col{grid-template-columns:1fr 1fr;}}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:16px;}
+.stat-label{font-size:11px;color:var(--muted);font-weight:700;margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px;}
+.stat-val{font-size:19px;font-weight:900;}
+
+/* TX ROW */
+.tx-row{display:flex;align-items:center;gap:12px;padding:10px 14px;background:rgba(255,255,255,0.04);border-radius:14px;margin-bottom:6px;border:1px solid rgba(255,255,255,0.06);animation:fade-in .3s;}
+.tx-emoji{font-size:22px;min-width:30px;}
+.tx-title{font-size:14px;font-weight:700;}
+.tx-sub{font-size:11px;color:var(--muted);}
+.tx-amount{font-weight:900;font-size:15px;white-space:nowrap;}
+.tx-del{background:none;border:none;font-size:15px;opacity:0.35;cursor:pointer;padding:4px;flex-shrink:0;}
+.tx-del:hover{opacity:.8;}
+
+/* FILTER */
+.filter-row{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;}
+.filter-btn{padding:7px 14px;font-size:13px;background:rgba(255,255,255,0.05);color:var(--muted);border:1px solid transparent!important;}
+.filter-btn.active{background:rgba(246,201,14,0.18);color:var(--gold);border:1px solid rgba(246,201,14,0.3)!important;}
+
+/* SUBTABS */
+.subtab-row{display:flex;gap:5px;margin-bottom:16px;background:rgba(0,0,0,0.2);border-radius:14px;padding:4px;}
+.subtab-btn{flex:1;padding:8px 0;font-size:12px;background:none;color:var(--muted);border-radius:10px;}
+.subtab-btn.active{background:rgba(246,201,14,0.18);color:var(--gold);}
+
+/* BAR */
+.bar-bg{height:7px;background:rgba(255,255,255,0.07);border-radius:99px;}
+.bar-fill{height:100%;background:linear-gradient(90deg,var(--gold),var(--gold2));border-radius:99px;transition:width .6s ease;}
+
+/* LIMIT BAR */
+.limit-bar-fill{height:100%;border-radius:99px;transition:width .6s ease;}
+
+/* CAT DROPDOWN */
+#cat-dropdown{margin-top:8px;background:rgba(10,18,28,0.99);border:1px solid rgba(255,255,255,0.1);border-radius:16px;max-height:280px;overflow-y:auto;padding:8px;display:none;}
+#cat-dropdown.open{display:block;}
+.cat-group-label{font-size:10px;color:var(--muted);font-weight:700;padding:8px 8px 4px;text-transform:uppercase;letter-spacing:.5px;}
+.cat-option{width:100%;text-align:left;padding:8px 10px;margin-bottom:2px;background:rgba(255,255,255,0.03);border:1px solid transparent!important;color:var(--text);font-size:13px;display:flex;align-items:center;gap:8px;border-radius:10px;}
+.cat-option.selected{background:rgba(246,201,14,0.15);border:1px solid rgba(246,201,14,0.3)!important;}
+.cat-option:hover{background:rgba(255,255,255,0.07);}
+
+/* INSIGHT */
+.insight-card{background:linear-gradient(135deg,rgba(246,201,14,.08),rgba(26,68,110,.1));border:1px solid rgba(246,201,14,0.18);border-radius:16px;padding:14px 16px;animation:scale-in .3s ease;display:flex;gap:10px;align-items:flex-start;margin-bottom:10px;}
+.insight-card.green{background:linear-gradient(135deg,rgba(77,232,154,.07),rgba(26,68,110,.1));border-color:rgba(77,232,154,0.2);}
+.insight-card.red{background:linear-gradient(135deg,rgba(224,92,92,.07),rgba(26,68,110,.1));border-color:rgba(224,92,92,0.2);}
+
+/* LOADER */
+#loader{display:flex;align-items:center;justify-content:center;min-height:100vh;font-size:36px;animation:spin 1s linear infinite;}
+
+/* MODE TOGGLE */
+.mode-toggle{display:flex;gap:6px;background:rgba(0,0,0,0.25);border-radius:16px;padding:4px;margin-bottom:16px;}
+.mode-btn{flex:1;padding:10px 0;font-size:14px;background:none;color:var(--muted);border-radius:12px;}
+.mode-btn.inc-on{background:linear-gradient(135deg,#1a8a5a,#0f6040);color:#fff;}
+.mode-btn.exp-on{background:linear-gradient(135deg,#8a2020,#5a1010);color:#fff;}
+
+/* LOAN CARD */
+.loan-card{border-radius:16px;padding:16px;border:1px solid rgba(255,255,255,0.08);background:rgba(255,255,255,0.04);margin-bottom:10px;animation:slide-in .3s;}
+
+/* PARTICLES */
+.particle{position:fixed;font-size:22px;pointer-events:none;z-index:9999;animation:particle-fly 1.2s ease-out forwards;}
+
+/* PIE CHART */
+#pie-svg circle{transition:stroke-dashoffset .8s ease,stroke-dasharray .8s ease;}
+.pie-legend-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;cursor:pointer;transition:background .2s;margin-bottom:4px;}
+.pie-legend-item:hover{background:rgba(255,255,255,0.05);}
+.pie-legend-dot{width:12px;height:12px;border-radius:3px;flex-shrink:0;}
+
+/* GOAL CARD */
+.goal-card{border-radius:18px;padding:16px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);margin-bottom:10px;animation:slide-in .3s;}
+.goal-progress-bar{height:8px;background:rgba(255,255,255,0.07);border-radius:99px;overflow:hidden;margin:10px 0 6px;}
+.goal-progress-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent1),var(--accent2));transition:width .8s ease;}
+
+/* SUBSCRIPTION */
+.sub-card{display:flex;align-items:center;gap:12px;padding:12px 14px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:14px;margin-bottom:8px;}
+
+/* CALC INPUT */
+.calc-input-wrap{position:relative;}
+.calc-eval{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:12px;color:var(--gold);font-weight:700;pointer-events:none;}
+
+/* PERIOD SELECTOR */
+.period-select-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px;}
+.period-btn{padding:6px 14px;font-size:12px;background:rgba(255,255,255,0.05);color:var(--muted);border:1px solid transparent!important;border-radius:10px;}
+.period-btn.active{background:rgba(108,99,255,0.2);color:#a8a0ff;border-color:rgba(108,99,255,0.3)!important;}
+
+/* BALANCE HISTORY CHART */
+#balance-chart-wrap{overflow-x:auto;}
+#balance-chart-wrap svg{min-width:300px;}
+
+/* MONTH CARRY BADGE */
+.carry-badge{display:inline-flex;align-items:center;gap:5px;background:rgba(77,232,154,0.1);border:1px solid rgba(77,232,154,0.25);border-radius:10px;padding:4px 10px;font-size:12px;color:var(--green);font-weight:700;}
+
+/* LIMIT ALERT */
+.limit-alert{background:rgba(224,92,92,0.1);border:1px solid rgba(224,92,92,0.25);border-radius:12px;padding:8px 12px;font-size:13px;color:#f09090;display:flex;align-items:center;gap:8px;}
+.limit-warn{background:rgba(240,128,96,0.1);border:1px solid rgba(240,128,96,0.25);border-radius:12px;padding:8px 12px;font-size:13px;color:var(--orange);display:flex;align-items:center;gap:8px;}
+
+/* SECTION TITLE */
+.section-title{font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:12px;}
+
+/* HOME MAIN CARD */
+.home-main-card{
+  background:linear-gradient(135deg,rgba(17,34,54,0.9),rgba(15,28,44,0.95));
+  border:1px solid rgba(246,201,14,0.18);
+  border-radius:24px;padding:22px;
+  animation:glow-pulse 4s infinite;
+  position:relative;overflow:hidden;
+}
+.home-main-card::before{
+  content:'';position:absolute;top:-40px;right:-40px;width:150px;height:150px;
+  border-radius:50%;background:radial-gradient(circle,rgba(246,201,14,0.08) 0%,transparent 70%);
+  pointer-events:none;
+}
+
+/* TOTAL BALANCE LARGE */
+.total-balance-label{font-size:12px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;}
+.total-balance-amount{font-size:36px;font-weight:900;line-height:1.1;}
+
+/* CARRY FORWARD SECTION */
+.carry-section{background:rgba(77,232,154,0.06);border:1px solid rgba(77,232,154,0.15);border-radius:14px;padding:10px 14px;margin-top:8px;display:flex;align-items:center;gap:8px;font-size:13px;}
+</style>
+</head>
+<body>
+
+<div id="loader">🌀</div>
+
+<!-- WELCOME SCREEN -->
+<div id="welcome-screen" class="hidden">
+  <div class="welcome-orb">🦔</div>
+  <h1 class="welcome-title">Фіннік — твій кишеньковий<br>фінансовий помічник</h1>
+  <button class="welcome-start-btn" onclick="goToAuth()">Почати →</button>
+  <div class="welcome-footer">
+    <a href="https://www.instagram.com/kr.nastia_?igsh=MXNxb3l5bnpwYXZzYQ%3D%3D" target="_blank" rel="noopener">розроблено krvrchk 🌿</a>
+  </div>
+</div>
+
+<!-- AUTH SCREEN -->
+<div id="auth-screen" class="hidden">
+  <div class="auth-box">
+    <div class="auth-logo">🦔</div>
+    <div class="auth-title">Фіннік</div>
+    <div class="auth-sub">Твій особистий фінансовий помічник</div>
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="setAuthTab('login')">Увійти</button>
+      <button class="auth-tab" onclick="setAuthTab('register')">Реєстрація</button>
+    </div>
+    <div id="auth-login">
+      <div class="auth-field"><label>Email</label><input type="email" id="l-email" placeholder="your@email.com" autocomplete="email"></div>
+      <div class="auth-field"><label>Пароль</label><input type="password" id="l-pass" placeholder="••••••••" autocomplete="current-password"></div>
+      <button class="btn-primary auth-btn" onclick="doLogin()">Увійти →</button>
+    </div>
+    <div id="auth-register" class="hidden">
+      <div class="auth-field"><label>Ім'я</label><input type="text" id="r-name" placeholder="Анастасія" autocomplete="name"></div>
+      <div class="auth-field"><label>Email</label><input type="email" id="r-email" placeholder="your@email.com" autocomplete="email"></div>
+      <div class="auth-field"><label>Пароль</label><input type="password" id="r-pass" placeholder="Мінімум 6 символів" autocomplete="new-password"></div>
+      <button class="btn-primary auth-btn" onclick="doRegister()">Створити акаунт →</button>
+    </div>
+    <div id="auth-msg"></div>
+  </div>
+</div>
+
+<!-- PARTICLES -->
+<div id="particles" style="position:fixed;inset:0;pointer-events:none;z-index:9999;"></div>
+
+<!-- EDIT TRANSACTION MODAL -->
+<div id="edit-tx-modal" class="hidden" style="position:fixed;inset:0;background:rgba(5,10,18,0.7);z-index:500;display:flex;align-items:center;justify-content:center;padding:20px;">
+  <div class="card" style="max-width:420px;width:100%;display:flex;flex-direction:column;gap:14px;background:#142c44;">
+    <div style="font-size:16px;font-weight:800;">✏️ Редагувати операцію</div>
+    <div><label>Сума (₴)</label><input type="number" id="et-amount" inputmode="decimal"></div>
+    <div id="et-cat-wrap">
+      <label>Категорія</label>
+      <select id="et-cat"></select>
+    </div>
+    <div id="et-it-wrap" class="hidden">
+      <label>Тип надходження</label>
+      <select id="et-income-type"></select>
+    </div>
+    <div><label>Нотатка</label><input type="text" id="et-note"></div>
+    <div><label>Дата</label><input type="date" id="et-date"></div>
+    <div id="et-msg"></div>
+    <div style="display:flex;gap:10px;">
+      <button class="btn-primary" style="flex:1;" onclick="saveEditTx()">💾 Зберегти</button>
+      <button class="btn-ghost" style="flex:1;" onclick="closeEditTx()">Відмінити</button>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="main-app" class="hidden">
+
+  <!-- SIDEBAR (desktop) -->
+  <div id="sidebar">
+    <div class="sidebar-logo"><span class="sidebar-logo-emoji">🦔</span><span>Фіннік</span></div>
+    <div class="sidebar-sub">Особистий планувальник</div>
+    <div class="user-chip">
+      <div class="user-avatar" id="sb-avatar">?</div>
+      <div style="flex:1;overflow:hidden;">
+        <div id="sb-name" style="font-size:13px;font-weight:700;"></div>
+        <div class="user-email" id="sb-email"></div>
+        <button class="logout-btn" onclick="doLogout()">Вийти</button>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <button class="sidebar-btn active" onclick="showTab('home',this)"><span>🏠</span><span>Головна</span></button>
+      <button class="sidebar-btn" onclick="showTab('add',this)"><span>➕</span><span>Додати операцію</span></button>
+      <button class="sidebar-btn" onclick="showTab('history',this)"><span>📋</span><span>Історія</span></button>
+      <button class="sidebar-btn" onclick="showTab('analytics',this)"><span>📊</span><span>Аналітика</span></button>
+      <button class="sidebar-btn" onclick="showTab('goals',this)"><span>🎯</span><span>Цілі та бюджет</span></button>
+      <button class="sidebar-btn" onclick="showTab('subs',this)"><span>🔄</span><span>Підписки</span></button>
+      <button class="sidebar-btn" onclick="showTab('loans',this)"><span>🤝</span><span>Позики</span></button>
+    </nav>
+    <div class="sidebar-footer">
+      <a href="https://www.instagram.com/kr.nastia_?igsh=MXNxb3l5bnpwYXZzYQ%3D%3D" target="_blank" rel="noopener">розроблено krvrchk 🌿</a>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div id="content">
+    <!-- TOPBAR -->
+    <div id="topbar">
+      <div>
+        <div style="font-size:11px;color:var(--muted);font-weight:700;letter-spacing:1px;" id="tb-page">ГОЛОВНА</div>
+        <div id="balance-display">0 ₴</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div id="tb-user" style="font-size:14px;font-weight:700;color:var(--soft);"></div>
+        <button class="btn-ghost" onclick="doLogout()" style="padding:7px 14px;font-size:13px;">Вийти</button>
+      </div>
+    </div>
+
+    <!-- MOBILE HEADER -->
+    <div id="mobile-header">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <div style="font-size:11px;color:var(--muted);font-weight:700;letter-spacing:.5px;">🦔 ФІННІК</div>
+          <div id="balance-display-mob" style="font-size:22px;font-weight:900;color:var(--green);">0 ₴</div>
+        </div>
+        <div style="text-align:right;">
+          <div id="mob-username" style="font-size:13px;font-weight:700;"></div>
+          <button onclick="doLogout()" style="background:none;border:none;font-size:11px;color:var(--muted);cursor:pointer;">Вийти</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: HOME -->
+    <div id="tab-home" class="page-content">
+      <div style="display:flex;flex-direction:column;gap:14px;padding-top:4px;">
+
+        <!-- MAIN BALANCE CARD -->
+        <div class="home-main-card">
+          <div class="total-balance-label">Загальний баланс</div>
+          <div class="total-balance-amount" id="h-total-balance" style="color:var(--green);">0 ₴</div>
+          <div id="h-carry-section" class="carry-section hidden">
+            <span>🔄</span>
+            <span id="h-carry-text" style="color:var(--soft);"></span>
+          </div>
+          <div style="height:1px;background:rgba(255,255,255,0.07);margin:14px -4px;"></div>
+          <div class="two-col">
+            <div><div class="stat-label">Дохід цього місяця</div><div class="stat-val" id="h-income" style="color:var(--green);">0 ₴</div></div>
+            <div><div class="stat-label">Витрати цього місяця</div><div class="stat-val" id="h-expenses" style="color:var(--orange);">0 ₴</div></div>
+          </div>
+          <div style="height:1px;background:rgba(255,255,255,0.07);margin:14px -4px;"></div>
+          <div class="two-col">
+            <div><div class="stat-label">Залишок місяця</div><div class="stat-val" id="h-remaining">0 ₴</div></div>
+            <div><div class="stat-label">Накопичено всього</div><div class="stat-val" id="h-all-time-saved" style="color:var(--gold);">0 ₴</div></div>
+          </div>
+        </div>
+
+        <!-- DAILY TIP / INSIGHT -->
+        <div class="insight-card" id="home-insight-card">
+          <span style="font-size:24px;" id="home-insight-icon">🧠</span>
+          <div><div style="font-size:10px;color:var(--gold);font-weight:800;margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px;" id="home-insight-type">ПОРАДА ДНЯ</div><div id="home-insight-text" style="font-size:13px;line-height:1.55;color:#c8ddf0;"></div></div>
+        </div>
+
+        <!-- LIMIT ALERTS -->
+        <div id="home-limit-alerts"></div>
+
+        <!-- RECENT TXS -->
+        <div>
+          <div class="section-title">Останні операції</div>
+          <div id="recent-list"></div>
+        </div>
+
+        <!-- FOOTER LINK -->
+        <div style="text-align:center;padding-top:8px;">
+          <a href="https://www.instagram.com/kr.nastia_?igsh=MXNxb3l5bnpwYXZzYQ%3D%3D" target="_blank" rel="noopener" style="color:var(--muted);text-decoration:none;font-size:12px;font-weight:700;">розроблено krvrchk 🌿</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: ADD -->
+    <div id="tab-add" class="page-content hidden">
+      <div style="max-width:500px;">
+        <div class="mode-toggle">
+          <button class="mode-btn exp-on" id="mode-exp" onclick="setMode('expense')">💸 Витрата</button>
+          <button class="mode-btn" id="mode-inc" onclick="setMode('income')">💚 Дохід</button>
+        </div>
+        <div class="card" style="display:flex;flex-direction:column;gap:14px;">
+          <div>
+            <label>Сума (₴) — можна вписати вираз: 150+50 або 200*2</label>
+            <div class="calc-input-wrap">
+              <input type="text" id="add-amount" placeholder="0.00 або 100+50+30" inputmode="decimal"
+                style="font-size:22px;font-weight:900;text-align:center;color:var(--orange);"
+                oninput="evalAmountInput(this)">
+              <span class="calc-eval" id="add-amount-eval"></span>
+            </div>
+          </div>
+          <div id="cat-section">
+            <label>Категорія</label>
+            <button class="btn-ghost" onclick="toggleCatPicker()" style="width:100%;padding:10px 14px;text-align:left;display:flex;align-items:center;gap:8px;font-size:15px;">
+              <span id="cat-emoji">🛒</span><span id="cat-label">Продукти</span><span style="margin-left:auto;opacity:.5;">▾</span>
+            </button>
+            <div id="cat-dropdown"></div>
+          </div>
+          <div id="income-section" class="hidden">
+            <label>Тип надходження</label>
+            <select id="income-type">
+              <option value="salary">💼 Зарплата</option>
+              <option value="freelance">💻 Фриланс</option>
+              <option value="gift">🎁 Подарунок</option>
+              <option value="deposit">🏦 Депозит / відсотки</option>
+              <option value="loan_received">🤲 Отримана позика</option>
+              <option value="debt_return">↩️ Повернення боргу</option>
+              <option value="credit_in">💳 Кредит (зарахування)</option>
+              <option value="sale">🛍️ Продаж речей</option>
+              <option value="cashback">💰 Кешбек / бонуси</option>
+              <option value="other_income">💚 Інше надходження</option>
+            </select>
+          </div>
+          <div><label>Нотатка (необов'язково)</label><input type="text" id="add-note" placeholder="Наприклад: Сільпо, Netflix..."></div>
+          <div><label>Дата</label><input type="date" id="add-date"></div>
+          <button id="add-submit" class="btn-danger" onclick="submitAdd()" style="padding:14px 0;font-size:17px;">💸 Додати витрату</button>
+          <div id="add-msg"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: HISTORY -->
+    <div id="tab-history" class="page-content hidden">
+      <div class="filter-row" id="hist-type-row">
+        <button class="filter-btn active" onclick="setHistType('all',this)">Всі</button>
+        <button class="filter-btn" onclick="setHistType('income',this)">Доходи</button>
+        <button class="filter-btn" onclick="setHistType('expense',this)">Витрати</button>
+      </div>
+      <div class="filter-row" id="hist-range-row">
+        <button class="filter-btn active" onclick="setHistRange('all',this)">Весь час</button>
+        <button class="filter-btn" onclick="setHistRange('today',this)">Сьогодні</button>
+        <button class="filter-btn" onclick="setHistRange('week',this)">Цей тиждень</button>
+        <button class="filter-btn" onclick="setHistRange('this',this)">Цей місяць</button>
+        <button class="filter-btn" onclick="setHistRange('last',this)">Минулий місяць</button>
+      </div>
+      <div class="card" style="display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-bottom:14px;padding:14px;">
+        <div style="flex:1;min-width:130px;"><label>Свій період — від</label><input type="date" id="hist-from" onchange="setHistCustomRange()"></div>
+        <div style="flex:1;min-width:130px;"><label>До</label><input type="date" id="hist-to" onchange="setHistCustomRange()"></div>
+        <button class="btn-ghost" onclick="clearHistRange()" style="padding:10px 16px;font-size:13px;">Скинути період</button>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap;">
+        <div class="subtab-row" style="margin-bottom:0;max-width:280px;">
+          <button class="subtab-btn active" id="hist-view-list" onclick="setHistView('list')">📋 Список</button>
+          <button class="subtab-btn" id="hist-view-grouped" onclick="setHistView('grouped')">🗂 За категоріями</button>
+        </div>
+        <button class="btn-ghost" onclick="exportHistoryCSV()" style="padding:9px 16px;font-size:13px;">⬇️ Експорт CSV</button>
+      </div>
+      <div id="history-summary" class="card" style="margin-bottom:14px;"></div>
+      <div id="history-list"></div>
+    </div>
+
+    <!-- TAB: ANALYTICS -->
+    <div id="tab-analytics" class="page-content hidden">
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <div class="period-select-row">
+          <button class="period-btn" onclick="setAnalyticsPeriod('day',this)">Сьогодні</button>
+          <button class="period-btn" onclick="setAnalyticsPeriod('week',this)">Тиждень</button>
+          <button class="period-btn active" onclick="setAnalyticsPeriod('month',this)">Місяць</button>
+          <button class="period-btn" onclick="setAnalyticsPeriod('all',this)">Весь час</button>
+          <button class="period-btn" onclick="setAnalyticsPeriod('custom',this)">Свій період</button>
+        </div>
+        <div id="analytics-custom-range" class="card hidden" style="display:flex;gap:10px;align-items:end;flex-wrap:wrap;">
+          <div style="flex:1;min-width:130px;"><label>Від</label><input type="date" id="an-from" onchange="applyAnalyticsCustomRange()"></div>
+          <div style="flex:1;min-width:130px;"><label>До</label><input type="date" id="an-to" onchange="applyAnalyticsCustomRange()"></div>
+        </div>
+
+        <!-- PIE CHART CARD -->
+        <div class="card">
+          <div class="section-title" id="pie-section-title">Витрати за категоріями</div>
+          <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;">
+            <div style="flex-shrink:0;">
+              <svg id="pie-svg" width="160" height="160" viewBox="0 0 160 160"></svg>
+            </div>
+            <div id="pie-legend" style="flex:1;min-width:180px;"></div>
+          </div>
+          <div id="pie-selected-info" style="margin-top:12px;padding:10px 14px;background:rgba(246,201,14,0.07);border-radius:12px;font-size:13px;display:none;"></div>
+        </div>
+
+        <!-- INSIGHTS -->
+        <div class="card">
+          <div class="section-title">Інсайти та аналіз</div>
+          <div id="analytics-insights"></div>
+        </div>
+
+        <!-- BALANCE CHART -->
+        <div class="card">
+          <div class="section-title">Баланс по місяцях</div>
+          <div id="balance-chart-wrap"></div>
+        </div>
+
+        <!-- TOP CATEGORIES -->
+        <div class="card">
+          <div class="section-title" id="top-cats-section-title">Топ категорій витрат</div>
+          <div id="top-cats-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: GOALS -->
+    <div id="tab-goals" class="page-content hidden">
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div class="subtab-row">
+          <button class="subtab-btn active" onclick="setGoalsSubtab('goals',this)">🎯 Цілі</button>
+          <button class="subtab-btn" onclick="setGoalsSubtab('budgets',this)">📊 Бюджети</button>
+        </div>
+
+        <!-- GOALS -->
+        <div id="goals-section">
+          <button class="btn-ghost" onclick="toggleGoalForm()" style="width:100%;padding:10px 0;font-size:14px;margin-bottom:12px;">+ Нова ціль</button>
+          <div id="goal-add-form" class="card hidden" style="flex-direction:column;gap:12px;margin-bottom:14px;">
+            <div><label>Назва цілі</label><input id="gf-name" placeholder="Наприклад: Ноутбук, Відпустка..."></div>
+            <div><label>Цільова сума (₴)</label><input type="number" id="gf-target" inputmode="decimal"></div>
+            <div><label>Поточна сума (₴)</label><input type="number" id="gf-current" placeholder="Скільки вже є" inputmode="decimal"></div>
+            <div><label>Іконка (емодзі)</label><input id="gf-emoji" placeholder="🎯" style="font-size:22px;text-align:center;"></div>
+            <button class="btn-primary" onclick="saveGoal()" style="padding:11px 0;">💾 Зберегти</button>
+          </div>
+          <div id="goals-list"></div>
+        </div>
+
+        <!-- BUDGETS -->
+        <div id="budgets-section" class="hidden">
+          <button class="btn-ghost" onclick="toggleBudgetForm()" style="width:100%;padding:10px 0;font-size:14px;margin-bottom:12px;">+ Новий ліміт</button>
+          <div id="budget-add-form" class="card hidden" style="flex-direction:column;gap:12px;margin-bottom:14px;">
+            <div><label>Категорія</label><select id="bf-cat"></select></div>
+            <div><label>Місячний ліміт (₴)</label><input type="number" id="bf-limit" inputmode="decimal"></div>
+            <button class="btn-primary" onclick="saveBudget()" style="padding:11px 0;">💾 Зберегти</button>
+          </div>
+          <div id="budgets-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: SUBS -->
+    <div id="tab-subs" class="page-content hidden">
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div class="card" style="background:linear-gradient(135deg,rgba(108,99,255,0.1),rgba(26,46,80,.2));">
+          <div style="font-size:13px;margin-bottom:8px;line-height:2;">
+            📅 <strong>Регулярних платежів:</strong> <span id="subs-count" style="color:var(--gold);font-weight:900;">0</span><br>
+            💸 <strong>Щомісяця:</strong> <span id="subs-monthly" style="color:var(--orange);font-weight:900;">0 ₴</span><br>
+            📆 <strong>На рік:</strong> <span id="subs-yearly" style="color:var(--red);font-weight:900;">0 ₴</span>
+          </div>
+        </div>
+        <button class="btn-ghost" onclick="toggleSubForm()" style="padding:10px 0;font-size:14px;">+ Додати підписку / платіж</button>
+        <div id="sub-add-form" class="card hidden" style="flex-direction:column;gap:12px;">
+          <div><label>Назва</label><input id="sf-name" placeholder="Netflix, Оренда, Spotify..."></div>
+          <div><label>Сума (₴/міс)</label><input type="number" id="sf-amount" inputmode="decimal"></div>
+          <div><label>Іконка (емодзі)</label><input id="sf-emoji" placeholder="📺" style="font-size:22px;text-align:center;"></div>
+          <div><label>День списання (1-31)</label><input type="number" id="sf-day" placeholder="1" min="1" max="31" inputmode="numeric"></div>
+          <button class="btn-primary" onclick="saveSub()" style="padding:11px 0;">💾 Зберегти</button>
+        </div>
+        <div id="subs-list"></div>
+      </div>
+    </div>
+
+    <!-- TAB: LOANS -->
+    <div id="tab-loans" class="page-content hidden">
+      <div class="subtab-row">
+        <button class="subtab-btn active" onclick="setSubTab('l-loans',this)">Позики</button>
+        <button class="subtab-btn" onclick="setSubTab('l-credits',this)">Кредити</button>
+        <button class="subtab-btn" onclick="setSubTab('l-calc',this)">Калькулятор</button>
+      </div>
+      <div id="l-loans">
+        <button class="btn-ghost" onclick="toggleLoanForm()" style="width:100%;padding:10px 0;font-size:14px;margin-bottom:12px;">+ Додати позику</button>
+        <div id="loan-form" class="card hidden" style="flex-direction:column;gap:10px;margin-bottom:12px;">
+          <div><label>Ім'я</label><input id="lf-person" placeholder="Наприклад: Артем"></div>
+          <div><label>Сума (₴)</label><input type="number" id="lf-amount" inputmode="decimal"></div>
+          <div><label>Дата видачі</label><input type="date" id="lf-given"></div>
+          <div><label>Дата повернення</label><input type="date" id="lf-expected"></div>
+          <div><label>Нотатка</label><input id="lf-note" placeholder="Деталі..."></div>
+          <button class="btn-primary" onclick="saveLoan()" style="padding:11px 0;">💾 Зберегти</button>
+        </div>
+        <div id="loans-list"></div>
+      </div>
+      <div id="l-credits" class="hidden">
+        <button class="btn-ghost" onclick="toggleCreditForm()" style="width:100%;padding:10px 0;font-size:14px;margin-bottom:12px;">+ Додати кредит</button>
+        <div id="credit-form" class="card hidden" style="flex-direction:column;gap:10px;margin-bottom:12px;">
+          <div><label>Назва</label><input id="cf-name" placeholder="Наприклад: Авто"></div>
+          <div><label>Сума (₴)</label><input type="number" id="cf-amount" inputmode="decimal"></div>
+          <div><label>Ставка (%/рік)</label><input type="number" id="cf-rate" inputmode="decimal"></div>
+          <div><label>Термін (місяців)</label><input type="number" id="cf-months" inputmode="numeric"></div>
+          <div><label>Щомісячний платіж (або авто)</label><input type="number" id="cf-payment" placeholder="Залиш пустим"></div>
+          <button class="btn-primary" onclick="saveCredit()" style="padding:11px 0;">💾 Зберегти</button>
+        </div>
+        <div id="credits-list"></div>
+      </div>
+      <div id="l-calc" class="hidden">
+        <div class="card" style="display:flex;flex-direction:column;gap:14px;max-width:500px;">
+          <div style="font-size:15px;font-weight:800;color:var(--gold);">🧮 Чи варто брати кредит?</div>
+          <div><label>Сума покупки (₴)</label><input type="number" id="calc-amount" inputmode="decimal" oninput="calcCredit()"></div>
+          <div><label>Ставка (%/рік)</label><input type="number" id="calc-rate" inputmode="decimal" oninput="calcCredit()"></div>
+          <div><label>Термін (місяців)</label><input type="number" id="calc-months" inputmode="numeric" oninput="calcCredit()"></div>
+          <div id="calc-result" class="hidden" style="background:rgba(246,201,14,0.08);border-radius:14px;padding:14px;border:1px solid rgba(246,201,14,0.2);font-size:14px;line-height:2;"></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main-app -->
+
+<!-- MOBILE NAV -->
+<div id="mobile-nav">
+  <button class="mobile-nav-btn active" onclick="showTab('home',this)"><span>🏠</span><span>Головна</span></button>
+  <button class="mobile-nav-btn" onclick="showTab('add',this)"><span>➕</span><span>Додати</span></button>
+  <button class="mobile-nav-btn" onclick="showTab('analytics',this)"><span>📊</span><span>Аналіз</span></button>
+  <button class="mobile-nav-btn" onclick="showTab('goals',this)"><span>🎯</span><span>Цілі</span></button>
+  <button class="mobile-nav-btn" onclick="showTab('subs',this)"><span>🔄</span><span>Підписки</span></button>
+  <button class="mobile-nav-btn" onclick="showTab('loans',this)"><span>🤝</span><span>Позики</span></button>
+</div>
+
+<script>
+const SUPABASE_URL = 'https://ncjhxlylnuutvrczrbdd.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_qjPYSpcNl_0Pd9y-GXyxFA_odMF-pzF';
+const { createClient } = supabase;
+const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+// ─── CATEGORIES ──────────────────────────────────
+const CATS_GROUPS = [
+  {group:'Повсякденні потреби',items:[
+    {id:'grocery',emoji:'🛒',label:'Продукти'},{id:'home',emoji:'🏠',label:'Житло та побут'},
+    {id:'utilities',emoji:'💡',label:'Комунальні'},{id:'pets',emoji:'🐾',label:'Домашні улюбленці'},
+    {id:'transport',emoji:'🚍',label:'Транспорт'},{id:'phone',emoji:'📱',label:"Зв'язок"},
+    {id:'pharmacy',emoji:'💊',label:'Аптека'},
+  ]},
+  {group:'Турбота про себе',items:[
+    {id:'beauty',emoji:'🧴',label:'Косметика'},{id:'clothes',emoji:'👗',label:'Одяг'},
+    {id:'sport',emoji:'🏃',label:'Спорт'},{id:'relax',emoji:'🧘',label:'Відпочинок'},
+  ]},
+  {group:'Розвиток',items:[
+    {id:'education',emoji:'📚',label:'Самоосвіта'},{id:'books',emoji:'📖',label:'Книги'},
+    {id:'work',emoji:'💼',label:'Робочі витрати'},{id:'subs',emoji:'💳',label:'Підписки'},
+  ]},
+  {group:'Дозвілля',items:[
+    {id:'cafe',emoji:'☕',label:'Кафе та доставки'},{id:'entertainment',emoji:'🎬',label:'Розваги'},
+    {id:'travel',emoji:'✈️',label:'Подорожі'},{id:'meetings',emoji:'🤝',label:'Зустрічі'},
+    {id:'gifts',emoji:'🎁',label:'Подарунки'},
+  ]},
+  {group:'Фінанси',items:[
+    {id:'savings',emoji:'💰',label:'Заощадження'},{id:'unexpected',emoji:'⚠️',label:'Непередбачені'},
+    {id:'bankfee',emoji:'🏦',label:'Банківські'},{id:'creditpay',emoji:'📄',label:'Кредити'},
+    {id:'bigpurchase',emoji:'🧾',label:'Великі покупки'},
+  ]},
+  {group:'Допомога',items:[
+    {id:'donate',emoji:'❤️',label:'Донати'},{id:'charity',emoji:'🤲',label:'Благодійність'},
+    {id:'help',emoji:'🫂',label:'Допомога близьким'},
+  ]},
+  {group:'Інше',items:[{id:'other',emoji:'🗂️',label:'Інші витрати'}]},
+];
+const ALL_CATS = CATS_GROUPS.flatMap(g=>g.items);
+const getCat = id => ALL_CATS.find(c=>c.id===id)||{emoji:'🗂️',label:'Інше'};
+
+const INCOME_TYPES = [
+  {id:'salary',emoji:'💼',label:'Зарплата'},{id:'freelance',emoji:'💻',label:'Фриланс'},
+  {id:'gift',emoji:'🎁',label:'Подарунок'},{id:'deposit',emoji:'🏦',label:'Депозит'},
+  {id:'loan_received',emoji:'🤲',label:'Позика'},{id:'debt_return',emoji:'↩️',label:'Повернення боргу'},
+  {id:'credit_in',emoji:'💳',label:'Кредит'},{id:'sale',emoji:'🛍️',label:'Продаж'},
+  {id:'cashback',emoji:'💰',label:'Кешбек'},{id:'other_income',emoji:'💚',label:'Інше'},
+];
+const getIT = id => INCOME_TYPES.find(i=>i.id===id)||{emoji:'💚',label:'Дохід'};
+
+const TIPS = [
+  '💡 Правило 50/30/20: 50% на потреби, 30% на бажання, 20% на заощадження.',
+  '🎯 Записуй кожну витрату — навіть маленьку каву.',
+  '📊 Перевіряй підписки раз на місяць — деякі вже не потрібні.',
+  '🏦 Відкладай 10% доходу одразу після отримання.',
+  '☕ Маленькі щоденні витрати складаються у великі суми.',
+  '🛒 Ходи до магазину зі списком — до 30% економії.',
+  '💰 Подушка безпеки — 3–6 місяців витрат. Починай з малого.',
+  '✈️ Бронюй квитки за 2–3 місяці — до 40% економії.',
+  '📱 Перегляд фінансів щотижня займає 5 хвилин, але економить багато.',
+  '🎁 Перед великою покупкою почекай 48 годин — імпульсивні бажання зникають.',
+  '📈 Інвестуй лише ті гроші, які не знадобляться найближчим часом.',
+  '💳 Кредитна картка — інструмент, а не додатковий дохід.',
+  '🏷️ Порівнюй ціни у різних магазинах перед покупкою.',
+  '📅 Планування бюджету на місяць зменшує несподівані витрати.',
+  '💸 Уникай покупок "для знижки" — купуй лише потрібне.',
+  '📚 Найкраща інвестиція — у власні знання та навички.',
+  '🔄 Автоматичні перекази на заощадження допомагають накопичувати непомітно.',
+  '🚗 Власний транспорт часто коштує більше, ніж здається.',
+  '📦 Перед покупкою запитай себе: "Чи буду я цим користуватись через рік?"',
+  '🧾 Зберігай чеки на великі покупки для гарантії та контролю витрат.',
+  '💼 Додаткове джерело доходу прискорює досягнення фінансових цілей.',
+  '🎯 Став конкретні фінансові цілі з датою та сумою.',
+  '📉 Не панікуй через короткострокові коливання ринку.',
+  '🏠 Спочатку створюй резервний фонд, а вже потім інвестуй.',
+  '🛍️ Купуй якісні речі, які служать довше.',
+  '⏰ Час працює на тих, хто починає заощаджувати раніше.',
+  '💰 Навіть 20 грн на день перетворюються на значну суму за рік.',
+  '📊 Відстеження бюджету важливіше за ідеальний бюджет.',
+  '🔍 Читай умови кредитів і договорів повністю, навіть дрібний шрифт.',
+  '🎓 Фінансова грамотність приносить дохід усе життя.',
+  '🌱 Невеликі регулярні внески часто ефективніші за рідкі великі.',
+  '📈 Зростання доходів не повинно автоматично означати зростання витрат.',
+  '🚨 Завжди май план Б на випадок непередбачених витрат.',
+  '💡 Найдешевша покупка — та, яку не довелося робити.',
+  '🕒 Затримка покупки на один день часто допомагає уникнути зайвих витрат.',
+  '🎯 Кожна гривня повинна мати своє призначення в бюджеті.',
+  '📱 Перевіряй банківські виписки на незнайомі списання.',
+  '🏆 Фінансова стабільність будується звичками, а не удачею.',
+  '💼 Частину кожного підвищення зарплати спрямовуй на заощадження.',
+  '🌍 Диверсифікація зменшує фінансові ризики.',
+  '🧠 Якщо не можеш пояснити покупку — ймовірно, вона не потрібна.',
+  '📅 Великі витрати плануй заздалегідь, а не в останній момент.',
+  '💰 Багатство частіше створюється звичками, ніж високими доходами.',
+  '🔔 Вимкни рекламні сповіщення від магазинів — менше спокус.',
+  '📊 Аналізуй найбільші категорії витрат хоча б раз на місяць.',
+  '🏷️ Знижка 50% на непотрібну річ — це все одно зайва витрата.',
+  '💵 Спочатку заплати собі, а потім оплачуй рахунки.',
+  '📈 Регулярність важливіша за розмір внесків у заощадження.',
+  '🛒 Не купуй голодним — це збільшує витрати на продукти.',
+  '🏦 Окремий рахунок для накопичень допомагає не витрачати зайве.',
+  '🎯 Визнач фінансову мету і тримай її перед очима.',
+  '📉 Не порівнюй свої фінанси з чужими соцмережами.',
+  '💳 Гроші на картці — такі самі реальні, як і готівка.',
+  '⏳ Чим довше відкладаєш інвестування, тим більше працює складний відсоток.',
+  '🔍 Перед покупкою читай відгуки та порівнюй альтернативи.',
+  '🚶 Прогулянка замість онлайн-шопінгу часто економить гроші.',
+  '📚 Одна корисна фінансова книга може окупитися багаторазово.',
+  '💼 Дохід важливий, але контроль витрат не менш важливий.',
+  '🌱 Маленькі фінансові рішення сьогодні формують майбутній добробут.',
+  '🏆 Кращий бюджет — той, якого ти реально дотримуєшся.',
+  '💰 "Не заощаджуй те, що залишилося після витрат. Витрачай те, що залишилося після заощаджень." — Воррен Баффет',
+  '📈 "Хтось сьогодні сидить у тіні дерева, тому що хтось давно його посадив." — Воррен Баффет',
+  '🏦 "Ціна — це те, що ти платиш. Цінність — це те, що ти отримуєш." — Воррен Баффет',
+  '💡 "Занадто багато людей витрачають гроші, яких не заробили, на речі, які їм не потрібні, щоб вразити людей, які їм не подобаються." — Вілл Роджерс',
+  '📚 "Інвестиції в знання приносять найкращі дивіденди." — Бенджамін Франклін',
+  '💵 "Бережений пенні — зароблений пенні." — Бенджамін Франклін',
+  '⏳ "Час — гроші." — Бенджамін Франклін',
+  '🎯 "Мета — не просто заробляти гроші, а щоб гроші працювали на тебе." — Роберт Кійосакі',
+  '📊 "Фінансова свобода доступна тим, хто вчиться її досягати." — Роберт Кійосакі',
+  '💳 "Не працюй за гроші — нехай гроші працюють на тебе." — Роберт Кійосакі',
+  '🏆 "Ніколи не залеж від одного джерела доходу." — Воррен Баффет',
+  '🌱 "Складний відсоток — восьме диво світу." — Альберт Ейнштейн',
+  '💎 "Багатство полягає не в тому, щоб мати багато грошей, а в тому, щоб мати багато можливостей." — Кріс Рок',
+  '📉 "Ризик виникає тоді, коли ти не знаєш, що робиш." — Воррен Баффет',
+  '🚀 "Можливості приходять нечасто. Коли йде золотий дощ, підставляй відро, а не наперсток." — Воррен Баффет',
+  '💰 "Гроші — хороший слуга, але поганий господар." — Френсіс Бекон',
+  '🎓 "Формальна освіта допоможе заробити на життя, самоосвіта — зробити статок." — Джим Рон',
+  '📈 "Найкращий час посадити дерево був 20 років тому. Другий найкращий час — зараз." — Китайське прислів’я',
+  '🏦 "Не клади всі яйця в один кошик." — Народна мудрість',
+  '⭐ "Багатими стають не завдяки великим доходам, а завдяки розумним звичкам." — Чарльз А. Джаффе'
+];
+// PIE COLORS
+const PIE_COLORS = ['#f6c90e','#4de89a','#6c63ff','#f08060','#43c6ac','#e05c5c','#a78bfa','#fbbf24','#34d399','#f472b6','#60a5fa','#fb923c'];
+
+let STATE = {
+  user:null, transactions:[], loans:[], credits:[], goals:[], budgets:[], subs:[],
+  mode:'expense', selCat:'grocery',
+  histType:'all', histRange:'all', histFrom:'', histTo:'', histView:'list',
+  analyticsPeriod:'month', analyticsFrom:'', analyticsTo:'',
+};
+
+const fmt = n => new Intl.NumberFormat('uk-UA').format(Math.round(n))+' ₴';
+const todayStr = () => new Date().toISOString().slice(0,10);
+const thisMonth = () => new Date().toISOString().slice(0,7);
+const lastMonthStr = () => {const d=new Date();d.setMonth(d.getMonth()-1);return d.toISOString().slice(0,7);};
+
+// ─── WELCOME ──────────────────────────────────────
+function goToAuth(){
+  document.getElementById('welcome-screen').classList.add('hidden');
+  document.getElementById('auth-screen').classList.remove('hidden');
+}
+
+// ─── EMAILJS CONFIG ──────────────────────────────
+// 🔧 НАЛАШТУВАННЯ: замінити на свої ключі з emailjs.com
+const EMAILJS_PUBLIC_KEY  = '970aoQdCqUojmLWDt';
+const EMAILJS_SERVICE_ID  = 'service_mmh1u4t';
+const EMAILJS_TEMPLATE_USER  = 'template_7z5s8a4';
+const EMAILJS_TEMPLATE_ADMIN = 'template_0pjnpvp';
+const ADMIN_EMAIL = 'anastasia75serg@gmail.com';
+
+function initEmailJS(){
+  if(EMAILJS_PUBLIC_KEY!=='ВАШ_PUBLIC_KEY'){
+    emailjs.init({publicKey: EMAILJS_PUBLIC_KEY});
+  }
+}
+
+async function sendWelcomeEmail(name, email){
+  if(EMAILJS_PUBLIC_KEY==='ВАШ_PUBLIC_KEY') return; // EmailJS не налаштовано
+  try{
+    // Лист новому користувачу
+    await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_USER, {
+      name: name,
+      email: email,
+      reply_to: ADMIN_EMAIL,
+    });
+    // Лист адміну про нову реєстрацію
+    await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ADMIN, {
+      new_user_name: name,
+      new_user_email: email,
+      to_email: ADMIN_EMAIL,
+      registered_at: new Date().toLocaleString('uk-UA'),
+    });
+  }catch(e){
+    console.warn('EmailJS error:', e);
+  }
+}
+
+// ─── AUTH ─────────────────────────────────────────
+let authTab='login';
+function setAuthTab(t){
+  authTab=t;
+  document.getElementById('auth-login').classList.toggle('hidden',t!=='login');
+  document.getElementById('auth-register').classList.toggle('hidden',t!=='register');
+  document.querySelectorAll('.auth-tab').forEach((b,i)=>b.classList.toggle('active',(i===0&&t==='login')||(i===1&&t==='register')));
+  document.getElementById('auth-msg').innerHTML='';
+}
+function authMsg(txt,ok=false){
+  document.getElementById('auth-msg').innerHTML=`<div class="${ok?'auth-ok':'auth-err'}">${txt}</div>`;
+}
+async function doLogin(){
+  const email=document.getElementById('l-email').value.trim(), pass=document.getElementById('l-pass').value;
+  if(!email||!pass){authMsg('Заповни всі поля');return;}
+  const {error}=await sb.auth.signInWithPassword({email,password:pass});
+  if(error){
+    const msg=error.message;
+    if(msg==='Invalid login credentials') authMsg('Невірний email або пароль');
+    else if(msg.toLowerCase().includes('email not confirmed')) authMsg('⚠️ Email не підтверджено. Перевір пошту або зверніться до підтримки.');
+    else authMsg(msg);
+  }
+}
+async function doRegister(){
+  const name=document.getElementById('r-name').value.trim(), email=document.getElementById('r-email').value.trim(), pass=document.getElementById('r-pass').value;
+  if(!name||!email||!pass){authMsg('Заповни всі поля');return;}
+  if(pass.length<6){authMsg('Пароль мінімум 6 символів');return;}
+  const btn=document.querySelector('#auth-register .auth-btn');
+  btn.textContent='⏳ Реєстрація...';btn.disabled=true;
+  const {data,error}=await sb.auth.signUp({email,password:pass,options:{data:{name}}});
+  btn.textContent='Створити акаунт →';btn.disabled=false;
+  if(error){authMsg(error.message);return;}
+
+  // Якщо Supabase вимагає підтвердження email — показуємо інструкцію
+  const needsConfirm = data?.user && !data.session;
+  if(needsConfirm){
+    authMsg(`📬 Перевір пошту <strong>${email}</strong> — надіслали лист для підтвердження акаунту.<br><span style="font-size:12px;color:var(--muted);">Якщо лист не прийшов — перевір папку "Спам"</span>`,true);
+  } else {
+    authMsg('✅ Акаунт створено! Тепер можеш увійти.',true);
+  }
+
+  // Відправляємо красиві листи через EmailJS
+  await sendWelcomeEmail(name, email);
+}
+async function doLogout(){
+  await sb.auth.signOut();
+  Object.assign(STATE,{user:null,transactions:[],loans:[],credits:[],goals:[],budgets:[],subs:[]});
+  document.getElementById('main-app').classList.add('hidden');
+  document.getElementById('welcome-screen').classList.remove('hidden');
+}
+
+// ─── SESSION ──────────────────────────────────────
+async function init(){
+  initEmailJS();
+  const {data:{session}}=await sb.auth.getSession();
+  document.getElementById('loader').classList.add('hidden');
+  if(session){ await startApp(session.user); }
+  else { document.getElementById('welcome-screen').classList.remove('hidden'); }
+  sb.auth.onAuthStateChange(async(_,session)=>{
+    if(session) await startApp(session.user);
+    else { document.getElementById('main-app').classList.add('hidden'); document.getElementById('welcome-screen').classList.remove('hidden'); }
+  });
+}
+
+async function startApp(user){
+  STATE.user=user;
+  document.getElementById('welcome-screen').classList.add('hidden');
+  document.getElementById('auth-screen').classList.add('hidden');
+  document.getElementById('main-app').classList.remove('hidden');
+  const name=user.user_metadata?.name||user.email.split('@')[0];
+  document.getElementById('sb-name').textContent=name;
+  document.getElementById('sb-email').textContent=user.email;
+  document.getElementById('sb-avatar').textContent=name[0].toUpperCase();
+  document.getElementById('tb-user').textContent=name;
+  document.getElementById('mob-username').textContent='👤 '+name;
+  document.getElementById('add-date').value=todayStr();
+  document.getElementById('lf-given').value=todayStr();
+  buildCatDropdown();
+  buildBudgetCatSelect();
+  buildEditCatSelect();
+  buildEditIncomeSelect();
+  // daily tip or insight
+  document.getElementById('home-insight-text').textContent=TIPS[Math.floor(Math.random()*TIPS.length)];
+  await loadData();
+  renderAll();
+}
+
+// ─── DATA ─────────────────────────────────────────
+function mergeData(remote, local){
+  // remote items take priority; add local-only items (those not in remote)
+  const remoteIds=new Set((remote||[]).map(r=>r.id));
+  const localOnly=(local||[]).filter(l=>!remoteIds.has(l.id));
+  return [...(remote||[]),...localOnly];
+}
+async function loadData(){
+  const uid=STATE.user.id;
+  async function safe(fn){try{const r=await fn();return r.data||[];}catch{return[];}}
+  STATE.transactions=mergeData(await safe(()=>sb.from('transactions').select('*').eq('user_id',uid).order('date',{ascending:false})),localLoad('transactions'));
+  STATE.loans=mergeData(await safe(()=>sb.from('loans').select('*').eq('user_id',uid).order('created_at',{ascending:false})),localLoad('loans'));
+  STATE.credits=mergeData(await safe(()=>sb.from('credits').select('*').eq('user_id',uid)),localLoad('credits'));
+  STATE.goals=mergeData(await safe(()=>sb.from('goals').select('*').eq('user_id',uid)),localLoad('goals'));
+  STATE.budgets=mergeData(await safe(()=>sb.from('budgets').select('*').eq('user_id',uid)),localLoad('budgets'));
+  STATE.subs=mergeData(await safe(()=>sb.from('subscriptions').select('*').eq('user_id',uid)),localLoad('subscriptions'));
+}
+function localKey(table){return`finnik_${STATE.user.id}_${table}`;}
+function localLoad(table){try{return JSON.parse(localStorage.getItem(localKey(table))||'[]');}catch{return[];}}
+function localSave(table,arr){try{localStorage.setItem(localKey(table),JSON.stringify(arr));}catch{}}
+function localInsert(table,row){
+  const arr=localLoad(table);
+  const item={...row,id:'local_'+Date.now()+'_'+Math.random().toString(36).slice(2),user_id:STATE.user.id,created_at:new Date().toISOString()};
+  arr.unshift(item);localSave(table,arr);return item;
+}
+function localDelete(table,id){const arr=localLoad(table).filter(r=>r.id!==id);localSave(table,arr);}
+function localUpdate(table,id,patch){const arr=localLoad(table).map(r=>r.id===id?{...r,...patch}:r);localSave(table,arr);}
+
+async function dbInsert(table,row){
+  try{
+    const {data,error}=await sb.from(table).insert({...row,user_id:STATE.user.id}).select().single();
+    if(error) throw new Error(error.message);
+    return data;
+  }catch(e){
+    console.warn(`Supabase insert failed (${table}): ${e.message} — збережено локально`);
+    return localInsert(table,row);
+  }
+}
+async function dbDelete(table,id){
+  try{await sb.from(table).delete().eq('id',id).eq('user_id',STATE.user.id);}
+  catch(e){console.warn(`Supabase delete failed (${table}):`,e.message);}
+  localDelete(table,id);
+}
+async function dbUpdate(table,id,patch){
+  try{await sb.from(table).update(patch).eq('id',id).eq('user_id',STATE.user.id);}
+  catch(e){console.warn(`Supabase update failed (${table}):`,e.message);}
+  localUpdate(table,id,patch);
+}
+
+// ─── CALC AMOUNT INPUT ────────────────────────────
+function evalAmountInput(inp){
+  const raw=inp.value.trim();
+  const evalEl=document.getElementById('add-amount-eval');
+  if(!raw){evalEl.textContent='';return;}
+  try{
+    // allow digits, +, -, *, /, ., spaces, parentheses
+    if(!/^[\d\s\+\-\*\/\.\(\)]+$/.test(raw)){evalEl.textContent='';return;}
+    const result=Function('"use strict";return('+raw+')')();
+    if(typeof result==='number'&&isFinite(result)&&result!==parseFloat(raw)){
+      evalEl.textContent='= '+Math.round(result*100)/100;
+    } else { evalEl.textContent=''; }
+  }catch(e){evalEl.textContent='';}
+}
+function getAmountValue(){
+  const raw=document.getElementById('add-amount').value.trim();
+  if(!raw) return 0;
+  try{
+    if(/^[\d\s\+\-\*\/\.\(\)]+$/.test(raw)){
+      const r=Function('"use strict";return('+raw+')')();
+      return typeof r==='number'&&isFinite(r)&&r>0?r:0;
+    }
+  }catch(e){}
+  return parseFloat(raw)||0;
+}
+
+// ─── RENDER ALL ───────────────────────────────────
+function renderAll(){
+  renderBalance();
+  renderHome();
+  renderHistory();
+  renderAnalytics();
+  renderGoals();
+  renderBudgets();
+  renderSubs();
+  renderLoans();
+}
+
+// ─── BALANCE (CUMULATIVE) ─────────────────────────
+function getTotalBalance(){
+  return STATE.transactions.reduce((s,t)=>t.type==='income'?s+t.amount:s-t.amount,0);
+}
+function getMonthBalance(ym){
+  const inc=STATE.transactions.filter(t=>t.type==='income'&&t.date.startsWith(ym)).reduce((s,t)=>s+t.amount,0);
+  const exp=STATE.transactions.filter(t=>t.type==='expense'&&t.date.startsWith(ym)).reduce((s,t)=>s+t.amount,0);
+  return {inc,exp,net:inc-exp};
+}
+function getPreviousMonthCarryover(){
+  // Carryover = total balance before this month
+  const tm=thisMonth();
+  return STATE.transactions.filter(t=>t.date.slice(0,7)<tm).reduce((s,t)=>t.type==='income'?s+t.amount:s-t.amount,0);
+}
+function getMonthIncome(){return STATE.transactions.filter(t=>t.type==='income'&&t.date.startsWith(thisMonth())).reduce((s,t)=>s+t.amount,0);}
+function getMonthExpenses(){return STATE.transactions.filter(t=>t.type==='expense'&&t.date.startsWith(thisMonth())).reduce((s,t)=>s+t.amount,0);}
+
+function renderBalance(){
+  const b=getTotalBalance();
+  [document.getElementById('balance-display'),document.getElementById('balance-display-mob')].forEach(el=>{
+    if(!el)return;el.textContent=fmt(b);el.style.color=b>=0?'var(--green)':'var(--red)';
+  });
+}
+
+function renderHome(){
+  const totalBalance=getTotalBalance();
+  const carryover=getPreviousMonthCarryover();
+  const mi=getMonthIncome(), me=getMonthExpenses();
+  const monthNet=mi-me;
+  const allInc=STATE.transactions.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
+  const allExp=STATE.transactions.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
+
+  document.getElementById('h-total-balance').textContent=fmt(totalBalance);
+  document.getElementById('h-total-balance').style.color=totalBalance>=0?'var(--green)':'var(--red)';
+  document.getElementById('h-income').textContent=fmt(mi);
+  document.getElementById('h-expenses').textContent=fmt(me);
+
+  const rem=document.getElementById('h-remaining');
+  rem.textContent=fmt(monthNet); rem.style.color=monthNet>=0?'var(--green)':'var(--red)';
+
+  document.getElementById('h-all-time-saved').textContent=fmt(Math.max(0,totalBalance));
+
+  // Carryover display
+  if(carryover>0){
+    document.getElementById('h-carry-section').classList.remove('hidden');
+    document.getElementById('h-carry-text').textContent=`З попередніх місяців перенесено: ${fmt(carryover)}`;
+  } else {
+    document.getElementById('h-carry-section').classList.add('hidden');
+  }
+
+  // Smart home insight
+  generateHomeInsight();
+
+  // Limit alerts
+  renderLimitAlerts();
+
+  // Recent
+  document.getElementById('recent-list').innerHTML=STATE.transactions.slice(0,6).map(t=>txRowHTML(t,false)).join('')
+    ||'<div style="color:var(--muted);text-align:center;padding:24px;font-size:14px;">Поки немає операцій</div>';
+}
+
+function generateHomeInsight(){
+  const tm=thisMonth();
+  const lm=lastMonthStr();
+  const thisExp=STATE.transactions.filter(t=>t.type==='expense'&&t.date.startsWith(tm)).reduce((s,t)=>s+t.amount,0);
+  const lastExp=STATE.transactions.filter(t=>t.type==='expense'&&t.date.startsWith(lm)).reduce((s,t)=>s+t.amount,0);
+  const thisInc=getMonthIncome();
+  const balance=getTotalBalance();
+
+  const insights=[];
+  if(lastExp>0){
+    const d=(thisExp-lastExp)/lastExp*100;
+    if(d<-15) insights.push({icon:'🎉',type:'ПОЗИТИВНИЙ ІНСАЙТ',text:`Чудово! Цього місяця витрати на ${Math.abs(Math.round(d))}% менше, ніж минулого. Так тримати!`,cls:'green'});
+    else if(d>20) insights.push({icon:'⚠️',type:'УВАГА',text:`Витрати цього місяця зросли на ${Math.round(d)}% порівняно з минулим.`,cls:'red'});
+  }
+  if(thisInc>0&&thisExp>thisInc) insights.push({icon:'🔴',type:'ВАЖЛИВО',text:'Витрати перевищують доходи цього місяця. Варто переглянути витрати.',cls:'red'});
+
+  // Cafe growth
+  const thisCafe=STATE.transactions.filter(t=>t.type==='expense'&&t.category==='cafe'&&t.date.startsWith(tm)).reduce((s,t)=>s+t.amount,0);
+  const lastCafe=STATE.transactions.filter(t=>t.type==='expense'&&t.category==='cafe'&&t.date.startsWith(lm)).reduce((s,t)=>s+t.amount,0);
+  if(lastCafe>0&&thisCafe>lastCafe*1.3) insights.push({icon:'☕',type:'ІНСАЙТ',text:`Витрати на кафе виросли на ${Math.round((thisCafe-lastCafe)/lastCafe*100)}% — можливо, варто готувати вдома частіше.`,cls:''});
+
+  // Balance growing
+  const months=getMonthsWithData();
+  if(months.length>=3){
+    const last3=months.slice(-3).map(m=>getMonthBalance(m).net);
+    if(last3.every(n=>n>0)) insights.push({icon:'📈',type:'ПОЗИТИВНИЙ ІНСАЙТ',text:'Баланс зростає вже 3 місяці поспіль! Ти на правильному шляху.', cls:'green'});
+  }
+
+  const el=document.getElementById('home-insight-card');
+  const icon=document.getElementById('home-insight-icon');
+  const type=document.getElementById('home-insight-type');
+  const text=document.getElementById('home-insight-text');
+
+  if(insights.length>0){
+    const ins=insights[0];
+    icon.textContent=ins.icon;
+    type.textContent=ins.type;
+    text.textContent=ins.text;
+    el.className='insight-card'+(ins.cls?' '+ins.cls:'');
+  } else {
+    // fallback tip
+    icon.textContent='🧠';
+    type.textContent='ПОРАДА ДНЯ';
+    el.className='insight-card';
+    // keep existing tip
+  }
+}
+
+function renderLimitAlerts(){
+  const tm=thisMonth();
+  const alerts=[];
+  STATE.budgets.forEach(b=>{
+    const spent=STATE.transactions.filter(t=>t.type==='expense'&&t.category===b.category&&t.date.startsWith(tm)).reduce((s,t)=>s+t.amount,0);
+    const pct=b.limit>0?spent/b.limit:0;
+    const cat=getCat(b.category);
+    if(pct>=1) alerts.push(`<div class="limit-alert">🚨 <span>Ліміт на <strong>${cat.emoji} ${cat.label}</strong> перевищено! Витрачено ${fmt(spent)} з ${fmt(b.limit)}</span></div>`);
+    else if(pct>=0.8) alerts.push(`<div class="limit-warn">⚠️ <span>До ліміту <strong>${cat.emoji} ${cat.label}</strong> лишилось ${fmt(b.limit-spent)} (${Math.round((1-pct)*100)}%)</span></div>`);
+  });
+  const el=document.getElementById('home-limit-alerts');
+  el.innerHTML=alerts.length?`<div style="display:flex;flex-direction:column;gap:6px;">${alerts.join('')}</div>`:'';
+}
+
+function getMonthsWithData(){
+  const months=new Set(STATE.transactions.map(t=>t.date.slice(0,7)));
+  return [...months].sort();
+}
+
+// ─── TX ROW ───────────────────────────────────────
+function txRowHTML(t,withDel){
+  const cat=t.type==='income'?getIT(t.income_type):getCat(t.category);
+  const sign=t.type==='income'?'+':'−', color=t.type==='income'?'var(--green)':'var(--orange)';
+  const actions=withDel?`<div style="display:flex;gap:2px;flex-shrink:0;"><button class="tx-del" onclick="openEditTx('${t.id}')" title="Редагувати">✏️</button><button class="tx-del" onclick="delTx('${t.id}')" title="Видалити">🗑</button></div>`:'';
+  return `<div class="tx-row"><span class="tx-emoji">${cat.emoji}</span><div style="flex:1;"><div class="tx-title">${t.note||cat.label}</div><div class="tx-sub">${cat.label} · ${t.date}</div></div><div class="tx-amount" style="color:${color};">${sign}${fmt(t.amount)}</div>${actions}</div>`;
+}
+function renderHistory(){
+  const list=getFilteredHistory();
+
+  // summary for currently filtered period — plain-language, not just numbers
+  const inc=list.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
+  const exp=list.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
+  const diff=inc-exp;
+  let plainNote;
+  if(inc===0&&exp===0) plainNote='За цей період операцій немає.';
+  else if(diff>0) plainNote=`За цей період залишилось ${fmt(diff)} — стільки можна відкласти або заощадити.`;
+  else if(diff<0) plainNote=`Витрачено більше, ніж зароблено: на ${fmt(Math.abs(diff))} вийшло за межі доходу.`;
+  else plainNote='Дохід і витрати за цей період точно зрівноважені.';
+  document.getElementById('history-summary').innerHTML=`<div class="three-col">
+    <div><div class="stat-label">Дохід за період</div><div class="stat-val" style="color:var(--green);">${fmt(inc)}</div></div>
+    <div><div class="stat-label">Витрати за період</div><div class="stat-val" style="color:var(--orange);">${fmt(exp)}</div></div>
+    <div><div class="stat-label">Різниця</div><div class="stat-val" style="color:${diff>=0?'var(--green)':'var(--red)'};">${fmt(diff)}</div></div>
+  </div><div style="margin-top:10px;font-size:12px;color:var(--soft);">${plainNote}</div>`;
+
+  const wrap=document.getElementById('history-list');
+  if(!list.length){wrap.innerHTML='<div style="text-align:center;color:var(--muted);padding:40px;">Немає записів за обраний період</div>';return;}
+
+  if(STATE.histView==='grouped'){
+    let html='';
+    if(STATE.histType!=='income') html+=renderExpenseGroupsHTML(list.filter(t=>t.type==='expense'),exp);
+    if(STATE.histType!=='expense') html+=renderIncomeGroupsHTML(list.filter(t=>t.type==='income'),inc);
+    wrap.innerHTML=html||'<div style="text-align:center;color:var(--muted);padding:40px;">Немає записів за обраний період</div>';
+  } else {
+    wrap.innerHTML=list.map(t=>txRowHTML(t,true)).join('');
+  }
+}
+
+// Groups expenses exactly the same way they're organized when adding a
+// transaction: top-level group (e.g. "Повсякденні потреби") -> category
+// (e.g. "Продукти") -> individual transactions. This mirrors CATS_GROUPS.
+function renderExpenseGroupsHTML(expList,totalExp){
+  if(!expList.length) return '';
+  let html=`<div class="section-title" style="margin-top:4px;">💸 Витрати за групами</div>`;
+  const groupBlocks=CATS_GROUPS.map(g=>{
+    const idsInGroup=new Set(g.items.map(i=>i.id));
+    const txsInGroup=expList.filter(t=>idsInGroup.has(t.category));
+    if(!txsInGroup.length) return null;
+    const groupTotal=txsInGroup.reduce((s,t)=>s+t.amount,0);
+    return {label:g.group,total:groupTotal,items:txsInGroup};
+  }).filter(Boolean).sort((a,b)=>b.total-a.total);
+
+  html+=groupBlocks.map(gb=>{
+    const groupPct=totalExp>0?(gb.total/totalExp*100).toFixed(1):0;
+    const byCat={};
+    gb.items.forEach(t=>{
+      if(!byCat[t.category]) byCat[t.category]={total:0,items:[]};
+      byCat[t.category].total+=t.amount; byCat[t.category].items.push(t);
+    });
+    const catBlocks=Object.entries(byCat).sort((a,b)=>b[1].total-a[1].total);
+    return `<div class="card" style="margin-bottom:12px;padding:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <div style="font-size:14px;font-weight:800;">${gb.label}</div>
+        <div style="text-align:right;"><div style="font-weight:900;color:var(--orange);">${fmt(gb.total)}</div><div style="font-size:11px;color:var(--muted);">${groupPct}% усіх витрат · ${gb.items.length} оп.</div></div>
+      </div>
+      ${catBlocks.map(([catId,cg])=>{
+        const c=getCat(catId);
+        const catPct=gb.total>0?(cg.total/gb.total*100).toFixed(1):0;
+        return `<div style="margin-bottom:10px;padding-left:10px;border-left:2px solid rgba(255,255,255,0.08);">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <div style="font-size:13px;font-weight:700;">${c.emoji} ${c.label}</div>
+            <div style="font-size:12px;color:var(--soft);">${fmt(cg.total)} <span style="color:var(--muted);">(${catPct}% групи)</span></div>
+          </div>
+          ${cg.items.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(t=>txRowHTML(t,true)).join('')}
+        </div>`;
+      }).join('')}
+    </div>`;
+  }).join('');
+  return html;
+}
+
+// Income types have no parent group, so they're shown as a single flat
+// list (still grouped — just one level, since that's how income is recorded).
+function renderIncomeGroupsHTML(incList,totalInc){
+  if(!incList.length) return '';
+  const byType={};
+  incList.forEach(t=>{
+    if(!byType[t.income_type]) byType[t.income_type]={total:0,items:[]};
+    byType[t.income_type].total+=t.amount; byType[t.income_type].items.push(t);
+  });
+  const sorted=Object.entries(byType).sort((a,b)=>b[1].total-a[1].total);
+  let html=`<div class="section-title" style="margin-top:${totalInc?'4px':'0'};">💚 Доходи за типами</div>`;
+  html+=sorted.map(([id,g])=>{
+    const c=getIT(id);
+    const pct=totalInc>0?(g.total/totalInc*100).toFixed(1):0;
+    return `<div class="card" style="margin-bottom:12px;padding:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <div style="font-size:14px;font-weight:800;">${c.emoji} ${c.label}</div>
+        <div style="text-align:right;"><div style="font-weight:900;color:var(--green);">${fmt(g.total)}</div><div style="font-size:11px;color:var(--muted);">${pct}% усіх доходів · ${g.items.length} оп.</div></div>
+      </div>
+      ${g.items.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(t=>txRowHTML(t,true)).join('')}
+    </div>`;
+  }).join('');
+  return html;
+}
+
+function getHistoryRangeDates(){
+  const todayS=todayStr();
+  if(STATE.histRange==='today') return {from:todayS,to:todayS};
+  if(STATE.histRange==='week'){
+    const d=new Date(); const dow=(d.getDay()+6)%7; d.setDate(d.getDate()-dow);
+    return {from:d.toISOString().slice(0,10),to:todayS};
+  }
+  if(STATE.histRange==='this') return {from:thisMonth()+'-01',to:todayS};
+  if(STATE.histRange==='last'){
+    const lm=lastMonthStr();
+    const [y,m]=lm.split('-').map(Number);
+    const lastDay=new Date(y,m,0).getDate();
+    return {from:lm+'-01',to:lm+'-'+String(lastDay).padStart(2,'0')};
+  }
+  if(STATE.histRange==='custom') return {from:STATE.histFrom||'0000-01-01',to:STATE.histTo||'9999-12-31'};
+  return {from:'0000-01-01',to:'9999-12-31'};
+}
+function getFilteredHistory(){
+  const {from,to}=getHistoryRangeDates();
+  let list=STATE.transactions.filter(t=>t.date>=from&&t.date<=to);
+  if(STATE.histType!=='all') list=list.filter(t=>t.type===STATE.histType);
+  return list.slice().sort((a,b)=>b.date.localeCompare(a.date));
+}
+function setHistType(t,btn){
+  STATE.histType=t;
+  document.querySelectorAll('#hist-type-row .filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderHistory();
+}
+function setHistRange(r,btn){
+  STATE.histRange=r; STATE.histFrom=''; STATE.histTo='';
+  document.getElementById('hist-from').value=''; document.getElementById('hist-to').value='';
+  document.querySelectorAll('#hist-range-row .filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderHistory();
+}
+function setHistCustomRange(){
+  const from=document.getElementById('hist-from').value, to=document.getElementById('hist-to').value;
+  if(!from&&!to) return;
+  STATE.histRange='custom'; STATE.histFrom=from||'0000-01-01'; STATE.histTo=to||todayStr();
+  document.querySelectorAll('#hist-range-row .filter-btn').forEach(b=>b.classList.remove('active'));
+  renderHistory();
+}
+function clearHistRange(){
+  STATE.histRange='all'; STATE.histFrom=''; STATE.histTo='';
+  document.getElementById('hist-from').value=''; document.getElementById('hist-to').value='';
+  document.querySelectorAll('#hist-range-row .filter-btn').forEach((b,i)=>b.classList.toggle('active',i===0));
+  renderHistory();
+}
+function setHistView(v){
+  STATE.histView=v;
+  document.getElementById('hist-view-list').classList.toggle('active',v==='list');
+  document.getElementById('hist-view-grouped').classList.toggle('active',v==='grouped');
+  renderHistory();
+}
+async function delTx(id){STATE.transactions=STATE.transactions.filter(t=>t.id!==id);renderAll();await dbDelete('transactions',id);localSave('transactions',STATE.transactions);}
+
+// ─── EDIT TRANSACTION ─────────────────────────────
+let editingTxId=null;
+function buildEditCatSelect(){
+  document.getElementById('et-cat').innerHTML=CATS_GROUPS.map(g=>`<optgroup label="${g.group}">${g.items.map(i=>`<option value="${i.id}">${i.emoji} ${i.label}</option>`).join('')}</optgroup>`).join('');
+}
+function buildEditIncomeSelect(){
+  document.getElementById('et-income-type').innerHTML=INCOME_TYPES.map(i=>`<option value="${i.id}">${i.emoji} ${i.label}</option>`).join('');
+}
+function openEditTx(id){
+  const t=STATE.transactions.find(x=>x.id===id);
+  if(!t) return;
+  editingTxId=id;
+  document.getElementById('et-amount').value=t.amount;
+  document.getElementById('et-note').value=t.note||'';
+  document.getElementById('et-date').value=t.date;
+  document.getElementById('et-msg').innerHTML='';
+  const isExp=t.type==='expense';
+  document.getElementById('et-cat-wrap').classList.toggle('hidden',!isExp);
+  document.getElementById('et-it-wrap').classList.toggle('hidden',isExp);
+  if(isExp) document.getElementById('et-cat').value=t.category;
+  else document.getElementById('et-income-type').value=t.income_type;
+  document.getElementById('edit-tx-modal').classList.remove('hidden');
+}
+function closeEditTx(){document.getElementById('edit-tx-modal').classList.add('hidden');editingTxId=null;}
+async function saveEditTx(){
+  if(!editingTxId) return;
+  const t=STATE.transactions.find(x=>x.id===editingTxId);
+  if(!t) return;
+  const amount=parseFloat(document.getElementById('et-amount').value);
+  if(!amount||amount<=0){document.getElementById('et-msg').innerHTML='<div class="auth-err">Введіть коректну суму</div>';return;}
+  const date=document.getElementById('et-date').value||t.date;
+  const note=document.getElementById('et-note').value;
+  const patch={amount,note,date};
+  if(t.type==='expense') patch.category=document.getElementById('et-cat').value;
+  else patch.income_type=document.getElementById('et-income-type').value;
+  await dbUpdate('transactions',editingTxId,patch);
+  STATE.transactions=STATE.transactions.map(x=>x.id===editingTxId?{...x,...patch}:x);
+  localSave('transactions',STATE.transactions);
+  closeEditTx();
+  renderAll();
+}
+
+// ─── EXPORT CSV ────────────────────────────────────
+function exportHistoryCSV(){
+  const list=getFilteredHistory();
+  if(!list.length){alert('Немає даних для експорту за обраний період');return;}
+  const rows=[['Дата','Тип','Категорія','Сума (₴)','Нотатка']];
+  list.slice().sort((a,b)=>a.date.localeCompare(b.date)).forEach(t=>{
+    const cat=t.type==='income'?getIT(t.income_type):getCat(t.category);
+    rows.push([t.date, t.type==='income'?'Дохід':'Витрата', cat.label, t.amount, t.note||'']);
+  });
+  const esc=v=>{const s=String(v);return /[",;\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s;};
+  const csv=rows.map(r=>r.map(esc).join(';')).join('\r\n');
+  const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url; a.download=`finnik_history_${todayStr()}.csv`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+// ─── ANALYTICS ────────────────────────────────────
+function setAnalyticsPeriod(period,btn){
+  STATE.analyticsPeriod=period;
+  document.querySelectorAll('#tab-analytics .period-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('analytics-custom-range').classList.toggle('hidden',period!=='custom');
+  if(period!=='custom') renderAnalytics();
+}
+function applyAnalyticsCustomRange(){
+  const from=document.getElementById('an-from').value, to=document.getElementById('an-to').value;
+  if(!from||!to) return;
+  STATE.analyticsFrom=from; STATE.analyticsTo=to;
+  renderAnalytics();
+}
+function getAnalyticsRangeDates(){
+  const todayS=todayStr();
+  switch(STATE.analyticsPeriod){
+    case 'day': return {from:todayS,to:todayS};
+    case 'week': {
+      const d=new Date(); const dow=(d.getDay()+6)%7; d.setDate(d.getDate()-dow);
+      return {from:d.toISOString().slice(0,10),to:todayS};
+    }
+    case 'month': return {from:thisMonth()+'-01',to:todayS};
+    case 'custom': return {from:STATE.analyticsFrom||thisMonth()+'-01',to:STATE.analyticsTo||todayS};
+    case 'all': return {from:'1970-01-01',to:'2999-12-31'};
+    default: return {from:'1970-01-01',to:'2999-12-31'};
+  }
+}
+function getPeriodLabel(){
+  switch(STATE.analyticsPeriod){
+    case 'day': return 'сьогодні';
+    case 'week': return 'цей тиждень';
+    case 'month': return 'цей місяць';
+    case 'custom': return 'обраний період';
+    default: return 'весь час';
+  }
+}
+function getPreviousRangeDates(from,to){
+  const fromD=new Date(from+'T00:00:00'), toD=new Date(to+'T00:00:00');
+  const diffDays=Math.round((toD-fromD)/86400000)+1;
+  const prevTo=new Date(fromD); prevTo.setDate(prevTo.getDate()-1);
+  const prevFrom=new Date(prevTo); prevFrom.setDate(prevFrom.getDate()-diffDays+1);
+  return {from:prevFrom.toISOString().slice(0,10), to:prevTo.toISOString().slice(0,10)};
+}
+
+function getFilteredExpenses(){
+  const {from,to}=getAnalyticsRangeDates();
+  return STATE.transactions.filter(t=>t.type==='expense'&&t.date>=from&&t.date<=to);
+}
+
+function renderAnalytics(){
+  const expenses=getFilteredExpenses();
+  const bycat=expenses.reduce((a,t)=>{a[t.category]=(a[t.category]||0)+t.amount;return a},{});
+  const total=expenses.reduce((s,t)=>s+t.amount,0);
+  const sorted=Object.entries(bycat).sort((a,b)=>b[1]-a[1]);
+  const periodLabel=getPeriodLabel();
+
+  document.getElementById('pie-section-title').textContent=`Витрати за категоріями · ${periodLabel}`;
+  document.getElementById('top-cats-section-title').textContent=`Топ категорій витрат · ${periodLabel}`;
+
+  // PIE
+  renderPieChart(sorted,total);
+
+  // Top cats
+  const max=sorted[0]?.[1]||1;
+  document.getElementById('top-cats-list').innerHTML=sorted.slice(0,8).map(([id,amt],i)=>{
+    const c=getCat(id);const pct=total>0?(amt/total*100).toFixed(1):0;
+    return `<div style="margin-bottom:12px;"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px;"><span>${c.emoji} ${c.label}</span><span style="font-weight:700;color:var(--gold);">${fmt(amt)} <span style="color:var(--muted);font-weight:600;">(${pct}%)</span></span></div><div class="bar-bg"><div class="bar-fill" style="width:${(amt/max*100).toFixed(1)}%;background:${PIE_COLORS[i%PIE_COLORS.length]};"></div></div></div>`;
+  }).join('')||`<div style="color:var(--muted);padding:20px;text-align:center;">Немає витрат за період «${periodLabel}». Спробуй обрати інший період або додай операції.</div>`;
+
+  // Insights
+  renderAnalyticsInsights(expenses,total);
+
+  // Balance chart
+  renderBalanceChart();
+}
+
+function renderPieChart(sorted,total){
+  const svg=document.getElementById('pie-svg');
+  const legend=document.getElementById('pie-legend');
+  if(!sorted.length){svg.innerHTML='<circle cx="80" cy="80" r="60" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="28"/>';legend.innerHTML='<div style="color:var(--muted);font-size:13px;">Немає витрат</div>';return;}
+
+  const R=60,cx=80,cy=80,stroke=28;
+  const circ=2*Math.PI*R;
+  let offset=0;
+  let paths='';
+
+  // Show the 9 biggest categories individually; combine everything else into
+  // one "Інше" slice so the ring always adds up to 100% of expenses — never
+  // a silent gap that would look like a bug to the user.
+  const MAX_SLICES=9;
+  const topSlices=sorted.slice(0,MAX_SLICES);
+  const restAmt=sorted.slice(MAX_SLICES).reduce((s,[,amt])=>s+amt,0);
+  const slices=restAmt>0?[...topSlices,['__other__',restAmt]]:topSlices;
+  const OTHER_COLOR='#5a7fa0';
+  const colorFor=(id,i)=>id==='__other__'?OTHER_COLOR:PIE_COLORS[i%PIE_COLORS.length];
+  const labelFor=id=>id==='__other__'?{emoji:'🗂️',label:'Інше (решта категорій)'}:getCat(id);
+
+  slices.forEach(([id,amt],i)=>{
+    const pct=amt/total;
+    const dashLen=circ*pct;
+    const gap=circ-dashLen;
+    const color=colorFor(id,i);
+    const cat=labelFor(id);
+    paths+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${color}" stroke-width="${stroke}" stroke-dasharray="${dashLen} ${gap}" stroke-dashoffset="${circ*0.25-offset}" style="cursor:pointer;transition:stroke-width .2s;" onmouseenter="pieHover(this,${stroke+4})" onmouseleave="pieHover(this,${stroke})" onclick="selectPieSlice('${id}','${cat.label.replace(/'/g,"\\'")}',${amt.toFixed(0)},${(pct*100).toFixed(1)},'${color}')"/>`;
+    offset+=dashLen;
+  });
+
+  svg.innerHTML=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="${stroke}"/>${paths}`;
+
+  legend.innerHTML=slices.map(([id,amt],i)=>{
+    const c=labelFor(id);const pct=(amt/total*100).toFixed(1);
+    return `<div class="pie-legend-item" onclick="selectPieSlice('${id}','${c.label.replace(/'/g,"\\'")}',${amt.toFixed(0)},${pct},'${colorFor(id,i)}')">
+      <div class="pie-legend-dot" style="background:${colorFor(id,i)};"></div>
+      <div style="flex:1;"><div style="font-size:13px;font-weight:700;">${c.emoji} ${c.label}</div><div style="font-size:11px;color:var(--muted);">${pct}%</div></div>
+      <div style="font-size:13px;font-weight:700;color:var(--gold);">${fmt(amt)}</div>
+    </div>`;
+  }).join('');
+}
+
+function pieHover(el,w){el.setAttribute('stroke-width',w);}
+function selectPieSlice(id,label,amt,pct,color){
+  const el=document.getElementById('pie-selected-info');
+  const emoji=id==='__other__'?'🗂️':getCat(id).emoji;
+  el.style.display='block';
+  el.style.borderLeft=`3px solid ${color}`;
+  el.innerHTML=`<span style="font-size:18px;">${emoji}</span> <strong>${label}</strong> — ${fmt(amt)} <span style="color:var(--muted);">(${pct}% витрат)</span>`;
+}
+
+function renderAnalyticsInsights(expenses,total){
+  const periodLabel=getPeriodLabel();
+  const bycat=txs=>txs.reduce((a,t)=>{a[t.category]=(a[t.category]||0)+t.amount;return a},{});
+  const tC=bycat(expenses);
+  const insights=[];
+
+  // 1. Biggest category this period — always useful, plain language with both ₴ and %.
+  const topEntry=Object.entries(tC).sort((a,b)=>b[1]-a[1])[0];
+  if(topEntry){
+    const c=getCat(topEntry[0]);
+    const pct=total>0?Math.round(topEntry[1]/total*100):0;
+    insights.push({icon:c.emoji,text:`Найбільше грошей за ${periodLabel} пішло на категорію «${c.label}» — ${fmt(topEntry[1])}. Це ${pct}% усіх ваших витрат за цей період.`,cls:''});
+  }
+
+  // "Весь час" has no meaningful "previous period", so comparisons below are
+  // skipped in that case rather than silently producing a confusing number.
+  if(STATE.analyticsPeriod!=='all'){
+    const {from,to}=getAnalyticsRangeDates();
+    const prev=getPreviousRangeDates(from,to);
+    const lastM=STATE.transactions.filter(t=>t.type==='expense'&&t.date>=prev.from&&t.date<=prev.to);
+    const lT=lastM.reduce((s,t)=>s+t.amount,0);
+    const lC=bycat(lastM);
+
+    // 2. Whole-period comparison vs an equally-long previous period.
+    if(lT>0){
+      const diff=total-lT;
+      if(Math.abs(diff)>=1){
+        const dPct=Math.round(Math.abs(diff)/lT*100);
+        insights.push({
+          icon:diff<0?'📉':'📈',
+          text:`За ${periodLabel} витрачено ${fmt(total)} — це на ${fmt(Math.abs(diff))} (${dPct}%) ${diff<0?'менше':'більше'}, ніж за попередній період такої ж тривалості (${fmt(lT)}).`,
+          cls:diff<0?'green':'red'
+        });
+      }
+    } else if(total>0){
+      insights.push({icon:'🆕',text:'За попередній період такої ж тривалості витрат не було зафіксовано, тож порівняти поки що немає з чим.',cls:''});
+    }
+
+    // 3. Category-level changes. Thresholds are relative (% of total + % change),
+    // not a fixed ₴ amount, so they stay meaningful for any income level.
+    if(total>0){
+      const changes=[];
+      ALL_CATS.forEach(cat=>{
+        const t=tC[cat.id]||0, l=lC[cat.id]||0;
+        if(l<=0||t<=0) return;
+        if(t/total<0.03) return; // ignore categories too small to matter right now
+        const diffPct=(t-l)/l*100;
+        if(Math.abs(diffPct)>=25) changes.push({cat,t,l,diffPct});
+      });
+      changes.sort((a,b)=>Math.abs(b.diffPct)-Math.abs(a.diffPct));
+      changes.slice(0,2).forEach(({cat,t,l,diffPct})=>{
+        const grew=diffPct>0;
+        insights.push({
+          icon:cat.emoji,
+          text:`«${cat.label}»: ${fmt(t)} за ${periodLabel} — на ${Math.round(Math.abs(diffPct))}% ${grew?'більше':'менше'}, ніж за попередній період (${fmt(l)}).`,
+          cls:grew?'red':'green'
+        });
+      });
+    }
+
+    // 4. Income vs expenses, scoped to the SAME period as everything else on
+    // this tab — comparing today's spending to the whole month's income would
+    // be misleading, so both sides always use the selected period.
+    const periodIncome=STATE.transactions.filter(t=>t.type==='income'&&t.date>=from&&t.date<=to).reduce((s,t)=>s+t.amount,0);
+    if(periodIncome>0&&total>periodIncome){
+      insights.push({icon:'🔴',text:`За ${periodLabel} витрати (${fmt(total)}) перевищують дохід (${fmt(periodIncome)}). Варто переглянути, на що йдуть гроші.`,cls:'red'});
+    }
+  }
+
+  // 5. Long-term trend — independent of the selected period, always based on full months.
+  const months=getMonthsWithData();
+  if(months.length>=3){
+    const last3=months.slice(-3).map(m=>getMonthBalance(m).net);
+    if(last3.every(n=>n>0)) insights.push({icon:'🏆',text:'Баланс позитивний вже 3 місяці поспіль — доходи перевищують витрати. Так тримати!',cls:'green'});
+  }
+
+  document.getElementById('analytics-insights').innerHTML=insights.length
+    ?insights.map(i=>`<div class="insight-card ${i.cls}"><span style="font-size:22px;">${i.icon}</span><div style="flex:1;font-size:13px;line-height:1.5;">${i.text}</div></div>`).join('')
+    :`<div style="text-align:center;color:var(--muted);padding:30px;font-size:13px;">Додай більше операцій за ${periodLabel}, щоб з'явився аналіз 📊</div>`;
+}
+
+function renderBalanceChart(){
+  const months=getMonthsWithData();
+  if(months.length<2){document.getElementById('balance-chart-wrap').innerHTML='<div style="color:var(--muted);text-align:center;padding:20px;font-size:13px;">Потрібно мінімум 2 місяці даних</div>';return;}
+
+  const w=Math.min(months.length*80,760), h=120;
+  const netValues=months.map(m=>getMonthBalance(m).net);
+  const minV=Math.min(...netValues), maxV=Math.max(...netValues);
+  const range=maxV-minV||1;
+
+  const pts=months.map((m,i)=>{
+    const x=30+i*(w-60)/(months.length-1);
+    const y=h-20-(netValues[i]-minV)/range*(h-40);
+    return {x,y,m,v:netValues[i]};
+  });
+
+  const polyline=pts.map(p=>`${p.x},${p.y}`).join(' ');
+  const area=`${pts[0].x},${h} `+polyline+` ${pts[pts.length-1].x},${h}`;
+
+  const svgContent=`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" style="overflow:visible;">
+    <defs><linearGradient id="balgrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#4de89a" stop-opacity=".25"/><stop offset="100%" stop-color="#4de89a" stop-opacity="0"/></linearGradient></defs>
+    <polygon points="${area}" fill="url(#balgrad)"/>
+    <polyline points="${polyline}" fill="none" stroke="#4de89a" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    ${pts.map(p=>`<circle cx="${p.x}" cy="${p.y}" r="4" fill="${p.v>=0?'#4de89a':'#e05c5c'}" stroke="var(--bg2)" stroke-width="2"/>
+    <text x="${p.x}" y="${h-2}" text-anchor="middle" fill="#5a7fa0" font-size="9" font-family="Nunito">${p.m.slice(5)}</text>
+    <title>${p.m}: ${fmt(p.v)}</title>`).join('')}
+  </svg>`;
+  document.getElementById('balance-chart-wrap').innerHTML=svgContent;
+}
+
+// ─── GOALS ────────────────────────────────────────
+let goalFormOpen=false;
+function toggleGoalForm(){goalFormOpen=!goalFormOpen;const f=document.getElementById('goal-add-form');f.classList.toggle('hidden',!goalFormOpen);f.classList.toggle('form-visible',goalFormOpen);}
+async function saveGoal(){
+  const name=document.getElementById('gf-name').value,target=parseFloat(document.getElementById('gf-target').value),current=parseFloat(document.getElementById('gf-current').value)||0,emoji=document.getElementById('gf-emoji').value||'🎯';
+  if(!name||!target) return;
+  const saved=await dbInsert('goals',{name,target,current,emoji});
+  if(saved){STATE.goals.push(saved);localSave('goals',STATE.goals);renderGoals();}
+  document.getElementById('gf-name').value='';document.getElementById('gf-target').value='';document.getElementById('gf-current').value='';document.getElementById('gf-emoji').value='';
+  goalFormOpen=true;toggleGoalForm();
+}
+async function addToGoal(id){
+  const amt=parseFloat(prompt('Скільки додати? (₴)'));
+  if(!amt||amt<=0) return;
+  const g=STATE.goals.find(g=>g.id===id);if(!g)return;
+  const newCurrent=Math.min(g.current+amt,g.target);
+  await dbUpdate('goals',id,{current:newCurrent});
+  STATE.goals=STATE.goals.map(g=>g.id===id?{...g,current:newCurrent}:g);
+  localSave('goals',STATE.goals);
+  renderGoals();
+}
+async function delGoal(id){STATE.goals=STATE.goals.filter(g=>g.id!==id);localSave('goals',STATE.goals);renderGoals();await dbDelete('goals',id);}
+function renderGoals(){
+  document.getElementById('goals-list').innerHTML=STATE.goals.length
+    ?STATE.goals.map(g=>{
+      const pct=g.target>0?Math.min(g.current/g.target,1):0;
+      const remaining=g.target-g.current;
+      const color=pct>=1?'var(--green)':pct>=0.5?'var(--gold)':'var(--accent1)';
+      return `<div class="goal-card">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
+          <span style="font-size:28px;">${g.emoji}</span>
+          <div style="flex:1;"><div style="font-size:15px;font-weight:800;">${g.name}</div><div style="font-size:12px;color:var(--muted);">${fmt(g.current)} з ${fmt(g.target)}</div></div>
+          <span style="font-size:16px;font-weight:900;color:${color};">${Math.round(pct*100)}%</span>
+        </div>
+        <div class="goal-progress-bar"><div class="goal-progress-fill" style="width:${pct*100}%;background:linear-gradient(90deg,${color},${color}dd);"></div></div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">${pct<1?'Залишилось: '+fmt(remaining):'🎉 Ціль досягнута!'}</div>
+        <div style="display:flex;gap:8px;">
+          ${pct<1?`<button onclick="addToGoal('${g.id}')" style="flex:1;padding:7px 0;font-size:12px;background:rgba(108,99,255,0.15);color:#a8a0ff;border:1px solid rgba(108,99,255,0.3);border-radius:10px;font-weight:700;">+ Додати</button>`:''}
+          <button onclick="delGoal('${g.id}')" style="padding:7px 12px;font-size:12px;background:rgba(255,255,255,0.07);color:var(--text);border:1px solid var(--border);border-radius:10px;font-weight:700;">🗑</button>
+        </div>
+      </div>`;
+    }).join('')
+    :'<div style="text-align:center;color:var(--muted);padding:40px;font-size:14px;">Немає цілей. Додай першу! 🎯</div>';
+}
+
+// ─── BUDGETS ──────────────────────────────────────
+let budgetFormOpen=false;
+function toggleBudgetForm(){budgetFormOpen=!budgetFormOpen;const f=document.getElementById('budget-add-form');f.classList.toggle('hidden',!budgetFormOpen);f.classList.toggle('form-visible',budgetFormOpen);}
+function buildBudgetCatSelect(){document.getElementById('bf-cat').innerHTML=ALL_CATS.map(c=>`<option value="${c.id}">${c.emoji} ${c.label}</option>`).join('');}
+async function saveBudget(){
+  const cat=document.getElementById('bf-cat').value,limit=parseFloat(document.getElementById('bf-limit').value);
+  if(!limit) return;
+  // Check if already exists
+  const existing=STATE.budgets.find(b=>b.category===cat);
+  if(existing){await dbUpdate('budgets',existing.id,{limit});STATE.budgets=STATE.budgets.map(b=>b.category===cat?{...b,limit}:b);}
+  else{const saved=await dbInsert('budgets',{category:cat,limit});if(saved) STATE.budgets.push(saved);}
+  localSave('budgets',STATE.budgets);
+  document.getElementById('bf-limit').value='';budgetFormOpen=true;toggleBudgetForm();renderBudgets();
+}
+async function delBudget(id){STATE.budgets=STATE.budgets.filter(b=>b.id!==id);localSave('budgets',STATE.budgets);renderBudgets();await dbDelete('budgets',id);}
+function renderBudgets(){
+  const tm=thisMonth();
+  document.getElementById('budgets-list').innerHTML=STATE.budgets.length
+    ?STATE.budgets.map(b=>{
+      const spent=STATE.transactions.filter(t=>t.type==='expense'&&t.category===b.category&&t.date.startsWith(tm)).reduce((s,t)=>s+t.amount,0);
+      const pct=b.limit>0?Math.min(spent/b.limit,1):0;
+      const color=pct>=1?'var(--red)':pct>=0.8?'var(--orange)':'var(--green)';
+      const cat=getCat(b.category);
+      return `<div style="margin-bottom:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <span style="font-size:14px;font-weight:700;">${cat.emoji} ${cat.label}</span>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="font-size:13px;color:${color};font-weight:700;">${fmt(spent)} / ${fmt(b.limit)}</span>
+            <button onclick="delBudget('${b.id}')" style="background:none;border:none;opacity:.4;cursor:pointer;font-size:14px;">🗑</button>
+          </div>
+        </div>
+        <div class="bar-bg"><div class="limit-bar-fill" style="width:${pct*100}%;background:${color};"></div></div>
+        <div style="font-size:11px;color:var(--muted);margin-top:4px;">${pct>=1?'⛔ Ліміт вичерпано':pct>=0.8?`⚠️ Залишилось ${fmt(b.limit-spent)}`:`Залишилось ${fmt(b.limit-spent)} (${Math.round((1-pct)*100)}%)`}</div>
+      </div>`;
+    }).join('')
+    :'<div style="text-align:center;color:var(--muted);padding:30px;font-size:13px;">Немає лімітів. Встанови бюджети для контролю витрат 📊</div>';
+}
+function setGoalsSubtab(t,btn){
+  document.getElementById('goals-section').classList.toggle('hidden',t!=='goals');
+  document.getElementById('budgets-section').classList.toggle('hidden',t!=='budgets');
+  document.querySelectorAll('#tab-goals .subtab-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// ─── SUBSCRIPTIONS ────────────────────────────────
+let subFormOpen=false;
+function toggleSubForm(){subFormOpen=!subFormOpen;const f=document.getElementById('sub-add-form');f.classList.toggle('hidden',!subFormOpen);f.classList.toggle('form-visible',subFormOpen);}
+async function saveSub(){
+  const name=document.getElementById('sf-name').value,amount=parseFloat(document.getElementById('sf-amount').value),emoji=document.getElementById('sf-emoji').value||'💳',day=parseInt(document.getElementById('sf-day').value)||1;
+  if(!name||!amount) return;
+  const saved=await dbInsert('subscriptions',{name,amount,emoji,day});
+  if(saved){STATE.subs.push(saved);localSave('subscriptions',STATE.subs);renderSubs();}
+  document.getElementById('sf-name').value='';document.getElementById('sf-amount').value='';document.getElementById('sf-emoji').value='';document.getElementById('sf-day').value='';
+  subFormOpen=true;toggleSubForm();
+}
+async function delSub(id){STATE.subs=STATE.subs.filter(s=>s.id!==id);localSave('subscriptions',STATE.subs);renderSubs();await dbDelete('subscriptions',id);}
+function renderSubs(){
+  const monthly=STATE.subs.reduce((s,sub)=>s+sub.amount,0);
+  document.getElementById('subs-count').textContent=STATE.subs.length;
+  document.getElementById('subs-monthly').textContent=fmt(monthly);
+  document.getElementById('subs-yearly').textContent=fmt(monthly*12);
+  document.getElementById('subs-list').innerHTML=STATE.subs.length
+    ?STATE.subs.map(s=>`<div class="sub-card">
+      <span style="font-size:26px;">${s.emoji}</span>
+      <div style="flex:1;"><div style="font-size:14px;font-weight:700;">${s.name}</div><div style="font-size:11px;color:var(--muted);">Списання: ${s.day}-го числа</div></div>
+      <span style="font-weight:900;color:var(--orange);">${fmt(s.amount)}/міс</span>
+      <button onclick="delSub('${s.id}')" style="background:none;border:none;opacity:.35;cursor:pointer;font-size:15px;padding:4px;">🗑</button>
+    </div>`).join('')
+    :'<div style="text-align:center;color:var(--muted);padding:30px;font-size:13px;">Немає підписок. Додай регулярні платежі 🔄</div>';
+}
+
+// ─── ADD TRANSACTION ──────────────────────────────
+function setMode(m){
+  STATE.mode=m;
+  document.getElementById('mode-exp').className='mode-btn'+(m==='expense'?' exp-on':'');
+  document.getElementById('mode-inc').className='mode-btn'+(m==='income'?' inc-on':'');
+  document.getElementById('cat-section').classList.toggle('hidden',m!=='expense');
+  document.getElementById('income-section').classList.toggle('hidden',m!=='income');
+  const a=document.getElementById('add-amount'); a.style.color=m==='income'?'var(--green)':'var(--orange)';
+  const b=document.getElementById('add-submit');
+  b.className=m==='income'?'btn-primary':'btn-danger'; b.textContent=m==='income'?'💚 Додати дохід':'💸 Додати витрату';
+}
+function buildCatDropdown(){
+  document.getElementById('cat-dropdown').innerHTML=CATS_GROUPS.map(g=>`<div class="cat-group-label">${g.group}</div>${g.items.map(i=>`<button class="cat-option${i.id===STATE.selCat?' selected':''}" onclick="selectCat('${i.id}','${i.emoji}','${i.label.replace(/'/g,"\\'")}')">${i.emoji} ${i.label}</button>`).join('')}`).join('');
+}
+function toggleCatPicker(){document.getElementById('cat-dropdown').classList.toggle('open');}
+function selectCat(id,emoji,label){
+  STATE.selCat=id;
+  document.getElementById('cat-emoji').textContent=emoji;
+  document.getElementById('cat-label').textContent=label;
+  document.getElementById('cat-dropdown').classList.remove('open');
+}
+async function submitAdd(){
+  const amt=getAmountValue();
+  if(!amt||amt<=0){const el=document.getElementById('add-amount');el.style.borderColor='var(--red)';setTimeout(()=>el.style.borderColor='',700);return;}
+  const note=document.getElementById('add-note').value, date=document.getElementById('add-date').value||todayStr();
+  const row={type:STATE.mode,amount:amt,note,date};
+  if(STATE.mode==='expense') row.category=STATE.selCat;
+  else row.income_type=document.getElementById('income-type').value;
+  document.getElementById('add-submit').textContent='⏳';
+  const saved=await dbInsert('transactions',row);
+  if(saved){STATE.transactions.unshift(saved);localSave('transactions',STATE.transactions);renderAll();spawnParticles(STATE.mode);animBal(STATE.mode);}
+  document.getElementById('add-amount').value='';
+  document.getElementById('add-amount-eval').textContent='';
+  document.getElementById('add-note').value='';
+  document.getElementById('add-submit').textContent=STATE.mode==='income'?'💚 Додати дохід':'💸 Додати витрату';
+}
+
+// ─── LOANS ────────────────────────────────────────
+let loanOpen=false,creditOpen=false;
+function toggleLoanForm(){loanOpen=!loanOpen;const f=document.getElementById('loan-form');f.classList.toggle('hidden',!loanOpen);f.classList.toggle('form-visible',loanOpen);}
+function toggleCreditForm(){creditOpen=!creditOpen;const f=document.getElementById('credit-form');f.classList.toggle('hidden',!creditOpen);f.classList.toggle('form-visible',creditOpen);}
+async function saveLoan(){
+  const person=document.getElementById('lf-person').value,amt=parseFloat(document.getElementById('lf-amount').value);
+  if(!person||!amt) return;
+  const saved=await dbInsert('loans',{person,amount:amt,given:document.getElementById('lf-given').value,expected:document.getElementById('lf-expected').value,note:document.getElementById('lf-note').value,status:'pending'});
+  if(saved){STATE.loans.unshift(saved);localSave('loans',STATE.loans);renderLoans();}
+  document.getElementById('lf-person').value='';document.getElementById('lf-amount').value='';document.getElementById('lf-note').value='';loanOpen=true;toggleLoanForm();
+}
+async function markReturned(id){await dbUpdate('loans',id,{status:'returned'});STATE.loans=STATE.loans.map(l=>l.id===id?{...l,status:'returned'}:l);localSave('loans',STATE.loans);renderLoans();}
+async function delLoan(id){STATE.loans=STATE.loans.filter(l=>l.id!==id);localSave('loans',STATE.loans);renderLoans();await dbDelete('loans',id);}
+async function saveCredit(){
+  const name=document.getElementById('cf-name').value,amt=parseFloat(document.getElementById('cf-amount').value);
+  const rate=parseFloat(document.getElementById('cf-rate').value),months=parseInt(document.getElementById('cf-months').value);
+  const manPay=parseFloat(document.getElementById('cf-payment').value);
+  if(!name||!amt) return;
+  let monthly=manPay;
+  if(!monthly&&rate&&months){const r=rate/100/12;monthly=amt*r/(1-Math.pow(1+r,-months));}
+  const saved=await dbInsert('credits',{name,amount:amt,rate,months,monthly:Math.round(monthly||0)});
+  if(saved){STATE.credits.push(saved);localSave('credits',STATE.credits);renderLoans();}
+  ['cf-name','cf-amount','cf-rate','cf-months','cf-payment'].forEach(id=>document.getElementById(id).value='');creditOpen=true;toggleCreditForm();
+}
+async function delCredit(id){STATE.credits=STATE.credits.filter(c=>c.id!==id);localSave('credits',STATE.credits);renderLoans();await dbDelete('credits',id);}
+function renderLoans(){
+  document.getElementById('loans-list').innerHTML=STATE.loans.length?STATE.loans.map(l=>{
+    const color=l.status==='returned'?'var(--green)':'var(--gold)';
+    const retBtn=l.status!=='returned'?`<button onclick="markReturned('${l.id}')" style="flex:1;padding:7px 0;font-size:12px;background:rgba(77,232,154,.15);color:var(--green);border:1px solid rgba(77,232,154,.3);border-radius:10px;font-weight:700;">✅ Повернуто</button>`:`<span style="font-size:12px;color:var(--green);">✅ Повернуто</span>`;
+    return `<div class="loan-card" style="border-left:3px solid ${color};">
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><strong>🤝 ${l.person}</strong><span style="color:var(--gold);font-weight:900;">${fmt(l.amount)}</span></div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">Видано: ${l.given}${l.expected?' · Очікується: '+l.expected:''}</div>
+      ${l.note?`<div style="font-size:13px;color:var(--soft);margin-bottom:8px;">${l.note}</div>`:''}
+      <div style="display:flex;gap:8px;align-items:center;">${retBtn}<button onclick="delLoan('${l.id}')" style="padding:7px 12px;font-size:12px;background:rgba(255,255,255,0.07);color:var(--text);border:1px solid var(--border);border-radius:10px;font-weight:700;">🗑</button></div>
+    </div>`;
+  }).join(''):'<div style="text-align:center;color:var(--muted);padding:30px;">Позик немає</div>';
+  document.getElementById('credits-list').innerHTML=STATE.credits.length?STATE.credits.map(c=>`<div class="loan-card">
+    <div style="display:flex;justify-content:space-between;margin-bottom:8px;"><strong>🏦 ${c.name}</strong><span style="color:var(--orange);font-weight:900;">${fmt(c.amount)}</span></div>
+    <div style="font-size:13px;color:var(--soft);line-height:1.8;">📅 Щомісяця: <strong style="color:var(--gold);">${fmt(c.monthly)}</strong>${c.rate?`<br>📊 Ставка: ${c.rate}% · ${c.months} міс.`:''}</div>
+    <button onclick="delCredit('${c.id}')" style="width:100%;padding:7px 0;font-size:12px;background:rgba(255,255,255,0.07);color:var(--text);border:1px solid var(--border);border-radius:10px;font-weight:700;margin-top:10px;">🗑 Видалити</button>
+  </div>`).join(''):'<div style="text-align:center;color:var(--muted);padding:30px;">Кредитів немає</div>';
+}
+function calcCredit(){
+  const P=parseFloat(document.getElementById('calc-amount').value),rate=parseFloat(document.getElementById('calc-rate').value),n=parseInt(document.getElementById('calc-months').value);
+  const res=document.getElementById('calc-result');
+  if(!P||!rate||!n){res.classList.add('hidden');return;}
+  const r=rate/100/12,monthly=P*r/(1-Math.pow(1+r,-n)),total=monthly*n,ov=total-P;
+  const ratio=ov/P,verdict=ratio>.3?'❌ Невигідно — велика переплата.':ratio>.1?'⚡ Прийнятно, але є альтернативи.':'✅ Відносно вигідний кредит.';
+  res.classList.remove('hidden');
+  res.innerHTML=`💳 Щомісяця: <strong style="color:var(--gold);">${fmt(Math.round(monthly))}</strong><br>💰 Всього: <strong style="color:var(--orange);">${fmt(Math.round(total))}</strong><br>⚠️ Переплата: <strong style="color:var(--red);">${fmt(Math.round(ov))}</strong><br><span style="font-size:13px;color:var(--soft);">${verdict}</span>`;
+}
+
+// ─── PARTICLES & ANIM ─────────────────────────────
+function spawnParticles(type){
+  const pc=document.getElementById('particles');
+  const em=type==='income'?['💵','🪙','💰','✨','⭐','💛']:['💸','🪙','💳','👋','💨'];
+  const count=type==='income'?14:10;
+  for(let i=0;i<count;i++){
+    const el=document.createElement('div');el.className='particle';
+    el.textContent=em[i%em.length];
+    const vx=(Math.random()-.5)*(type==='income'?160:220),vy=type==='income'?-(80+Math.random()*140):-(40+Math.random()*80);
+    el.style.cssText=`bottom:40%;left:${40+Math.random()*20}%;--vx:${vx}px;--vy:${vy}px;animation-delay:${Math.random()*.15}s;`;
+    pc.appendChild(el);setTimeout(()=>el.remove(),1400);
+  }
+}
+function animBal(type){
+  [document.getElementById('balance-display'),document.getElementById('balance-display-mob')].forEach(el=>{
+    if(!el)return;el.style.animation='none';void el.offsetWidth;
+    el.style.animation=type==='income'?'bounce-up .8s':'bounce-down .8s';
+  });
+}
+
+// ─── NAVIGATION ───────────────────────────────────
+const PAGE_TITLES={home:'ГОЛОВНА',add:'ДОДАТИ ОПЕРАЦІЮ',history:'ІСТОРІЯ',analytics:'АНАЛІТИКА',goals:'ЦІЛІ ТА БЮДЖЕТ',subs:'ПІДПИСКИ',loans:'ПОЗИКИ ТА КРЕДИТИ'};
+function showTab(name,btn){
+  document.querySelectorAll('.page-content').forEach(t=>t.classList.add('hidden'));
+  document.getElementById('tab-'+name).classList.remove('hidden');
+  document.querySelectorAll('.sidebar-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.mobile-nav-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const sidebarIdx=['home','add','history','analytics','goals','subs','loans'].indexOf(name);
+  document.querySelectorAll('.sidebar-btn')[sidebarIdx]?.classList.add('active');
+  const mobIdx=['home','add','analytics','goals','subs','loans'].indexOf(name);
+  document.querySelectorAll('.mobile-nav-btn')[mobIdx]?.classList.add('active');
+  if(document.getElementById('tb-page')) document.getElementById('tb-page').textContent=PAGE_TITLES[name]||name.toUpperCase();
+  if(name==='analytics') renderAnalytics();
+}
+function setSubTab(id,btn){
+  ['l-loans','l-credits','l-calc'].forEach(s=>document.getElementById(s).classList.toggle('hidden',s!==id));
+  document.querySelectorAll('.subtab-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// ─── START ────────────────────────────────────────
+init();
+</script>
+</body>
+</html>
